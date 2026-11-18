@@ -5,7 +5,12 @@ plugins {
 
 android {
     namespace = "com.resfi.android"
-    compileSdk = 37
+
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 0
+        }
+    }
 
     defaultConfig {
         applicationId = "com.resfi.android"
