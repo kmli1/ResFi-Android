@@ -42,73 +42,143 @@ class ColorClassifier(
      * Yöntem 1: HSV Renk Uzayı Kural Tabanlı Sınıflandırma
      * OpenCV uyumlu ölçekler: H [0..179], S [0..255], V [0..255]
      */
-    private fun classifyWithHsv(b: Double, g: Double, r: Double): ColorMatchResult {
+
+    private fun classifyWithHsv(
+        b: Double,
+        g: Double,
+        r: Double
+    ): ColorMatchResult {
+
         val (h, s, v) = bgrToOpenCvHsv(b, g, r)
+
         val scores = mutableMapOf<ResistorColor, Double>()
 
-        // 1. Akromatik (Düşük doygunluklu) renkler: Siyah, Gri, Beyaz, Gümüş
-        if (v < 55.0) {
-            scores[ResistorColor.BLACK] = (1.0 - (v / 55.0)).coerceIn(0.4, 1.0)
+        // Akromatik renkler
+        if (v < 48.0 && s < 72.0) {
+            scores[ResistorColor.BLACK] =
+                (1.0 - v / 58.0).coerceIn(0.35, 1.0)
         }
+
         if (s < 45.0) {
-            if (v in 55.0..185.0) {
-                scores[ResistorColor.GRAY] = (1.0 - (s / 45.0)) * 0.85
+
+            if (v in 48.0..185.0) {
+                scores[ResistorColor.GRAY] =
+                    (1.0 - s / 45.0) * 0.85
             }
+
             if (v > 185.0) {
-                scores[ResistorColor.WHITE] = ((v - 185.0) / 70.0).coerceIn(0.5, 1.0)
+                scores[ResistorColor.WHITE] =
+                    ((v - 185.0) / 70.0)
+                        .coerceIn(0.5, 1.0)
             }
+
             if (v in 140.0..210.0) {
-                scores[ResistorColor.SILVER] = (1.0 - (s / 45.0)) * 0.70
+                scores[ResistorColor.SILVER] =
+                    (1.0 - s / 45.0) * 0.70
             }
         }
 
-        // 2. Kromatik (Doygun) renkler
-        if (s >= 40.0 && v >= 45.0) {
-            // Kırmızı (OpenCV'de 0 civarı ve 179 civarı iki uçta yer alır)
-            val redDist = min(abs(h - 0.0), abs(180.0 - h))
+        // Kromatik renkler
+        if (s >= 40.0 && v >= 38.0) {
+
+            val redDist = min(
+                abs(h),
+                abs(180.0 - h)
+            )
+
             if (redDist <= 10.0) {
-                scores[ResistorColor.RED] = (1.0 - redDist / 12.0).coerceIn(0.3, 1.0)
+                scores[ResistorColor.RED] =
+                    (1.0 - redDist / 12.0)
+                        .coerceIn(0.3, 1.0)
             }
 
-            // Kahverengi (Kırmızı-Turuncu tonlarında ama düşük parlaklık V < 140)
-            if (h in 4.0..20.0 && v < 140.0) {
-                val brownScore = (1.0 - abs(h - 11.0) / 10.0) * (1.0 - v / 160.0)
-                if (brownScore > 0.25) scores[ResistorColor.BROWN] = brownScore.coerceIn(0.3, 0.95)
+            if (h in 4.0..20.0 && v < 145.0) {
+
+                val score =
+                    (1.0 - abs(h - 11.0) / 10.0) *
+                            (1.0 - v / 175.0)
+
+                if (score > 0.25) {
+                    scores[ResistorColor.BROWN] =
+                        score.coerceIn(0.3, 0.95)
+                }
             }
 
-            // Turuncu (H: 8..20, yüksek parlaklık)
-            if (h in 8.0..20.0 && v >= 120.0) {
-                scores[ResistorColor.ORANGE] = (1.0 - abs(h - 14.0) / 8.0).coerceIn(0.3, 1.0)
+            if (h in 8.0..20.0 && v >= 100.0) {
+                scores[ResistorColor.ORANGE] =
+                    (1.0 - abs(h - 14.0) / 8.0)
+                        .coerceIn(0.3, 1.0)
             }
 
-            // Altın (Sarı-Turuncu tonu, orta doygunluk ve parlaklık)
-            if (h in 18.0..28.0 && s in 60.0..180.0 && v in 110.0..210.0) {
-                scores[ResistorColor.GOLD] = 0.72
+            // Altin: dusuk isikta tamamen kaybolmasin.
+            if (
+                h in 16.0..30.0 &&
+                s in 38.0..215.0 &&
+                v >= 48.0
+            ) {
+
+                val hueScore =
+                    (1.0 - abs(h - 23.0) / 14.0)
+                        .coerceIn(0.0, 1.0)
+
+                val saturationScore =
+                    (1.0 - abs(s - 135.0) / 240.0)
+                        .coerceIn(0.0, 1.0)
+
+                scores[ResistorColor.GOLD] =
+                    (
+                            0.33 +
+                                    0.33 * hueScore +
+                                    0.15 * saturationScore
+                            ).coerceIn(0.0, 1.0)
             }
 
-            // Sarı (H: 21..35, yüksek parlaklık)
-            if (h in 21.0..35.0 && v >= 140.0) {
-                scores[ResistorColor.YELLOW] = (1.0 - abs(h - 28.0) / 9.0).coerceIn(0.3, 1.0)
+            // Sari: onceki sabit V >= 140 kosulu
+            // karanlik fotograflarda cok kisitlayiciydi.
+            if (
+                h in 21.0..36.0 &&
+                s >= 62.0 &&
+                v >= 55.0
+            ) {
+
+                val hueScore =
+                    (1.0 - abs(h - 29.0) / 13.0)
+                        .coerceIn(0.0, 1.0)
+
+                val saturationScore =
+                    ((s - 55.0) / 180.0)
+                        .coerceIn(0.0, 1.0)
+
+                scores[ResistorColor.YELLOW] =
+                    (
+                            0.35 +
+                                    0.42 * hueScore +
+                                    0.12 * saturationScore
+                            ).coerceIn(0.0, 1.0)
             }
 
-            // Yeşil (H: 36..85)
             if (h in 36.0..85.0) {
-                scores[ResistorColor.GREEN] = (1.0 - abs(h - 60.0) / 26.0).coerceIn(0.3, 1.0)
+                scores[ResistorColor.GREEN] =
+                    (1.0 - abs(h - 60.0) / 26.0)
+                        .coerceIn(0.3, 1.0)
             }
 
-            // Mavi (H: 86..130)
             if (h in 86.0..130.0) {
-                scores[ResistorColor.BLUE] = (1.0 - abs(h - 110.0) / 24.0).coerceIn(0.3, 1.0)
+                scores[ResistorColor.BLUE] =
+                    (1.0 - abs(h - 110.0) / 24.0)
+                        .coerceIn(0.3, 1.0)
             }
 
-            // Mor (H: 131..165)
             if (h in 131.0..165.0) {
-                scores[ResistorColor.VIOLET] = (1.0 - abs(h - 145.0) / 20.0).coerceIn(0.3, 1.0)
+                scores[ResistorColor.VIOLET] =
+                    (1.0 - abs(h - 145.0) / 20.0)
+                        .coerceIn(0.3, 1.0)
             }
         }
 
         return selectCandidates(scores)
     }
+
 
     /**
      * Yöntem 2: CIE Lab Renk Uzayı Referans Prototip Mesafesi (Işık değişimlerine daha dayanıklı)
@@ -133,7 +203,25 @@ class ColorClassifier(
 
         val scores = mutableMapOf<ResistorColor, Double>()
         for ((color, ref) in references) {
-            val dL = (sampleLab[0] - ref[0]) * 0.5
+
+            val lightnessWeight = if (
+                color in setOf(
+                    ResistorColor.BLACK,
+                    ResistorColor.GRAY,
+                    ResistorColor.WHITE,
+                    ResistorColor.SILVER
+                )
+            ) {
+                0.60
+            } else if (sampleLab[0] < 150.0) {
+                0.30
+            } else {
+                0.45
+            }
+
+            val dL = (sampleLab[0] - ref[0]) *
+                    lightnessWeight
+
             val da = (sampleLab[1] - ref[1]) * 1.2
             val db = (sampleLab[2] - ref[2]) * 1.2
             val dist = sqrt(dL * dL + da * da + db * db)

@@ -310,26 +310,51 @@ class ResistorBodyDetector {
 
             // Yuvarlatilmis govde uclarini
             // korumak icin kenar payi ekle.
-            val margin =
-                (bounds.height * 0.20)
-                    .roundToInt()
-                    .coerceAtLeast(3)
 
-            val left =
-                (firstX - margin).coerceAtLeast(0)
+            val margin = (bounds.height * 0.05)
+                .roundToInt()
+                .coerceIn(2, 8)
 
-            val right =
-                (lastX + 1 + margin).coerceAtMost(w)
+// Govdenin sol ve sag sinirlarini
+// daha dar bir kenar payiyla belirle.
 
-            val top =
-                (bounds.y - 3).coerceAtLeast(0)
+// Secilen konturun tum sinirlarini koru.
+// firstX / lastX sutun filtresi egik direncin
+// gercek govde kisimlarini kesebiliyor.
 
-            val bottom =
-                (endY + 3).coerceAtMost(h)
+            val horizontalMargin = (bounds.height * 0.12)
+                .roundToInt()
+                .coerceIn(3, 20)
 
-            return Rect(
-                left, top, right, bottom
+            val verticalMargin = (bounds.height * 0.04)
+                .roundToInt()
+                .coerceIn(2, 8)
+
+            val left = (bounds.x - horizontalMargin)
+                .coerceAtLeast(0)
+
+            val right = (endX + horizontalMargin)
+                .coerceAtMost(w)
+
+            val top = (bounds.y - verticalMargin)
+                .coerceAtLeast(0)
+
+            val bottom = (endY + verticalMargin)
+                .coerceAtMost(h)
+
+
+
+            android.util.Log.d(
+                "ResFiROI",
+                "Contour bounds=${bounds.x},${bounds.y}," +
+                        "${bounds.width},${bounds.height}; " +
+                        "columnRange=$firstX..$lastX; " +
+                        "finalROI=[$left,$top,$right,$bottom]"
             )
+
+
+            return Rect(left, top, right, bottom)
+
 
         } finally {
             contours.forEach { it.release() }
