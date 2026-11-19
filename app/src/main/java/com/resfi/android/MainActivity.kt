@@ -39,6 +39,8 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import com.resfi.android.contracts.*
+import com.resfi.android.bands.ProjectionBandAnalyzer
+import com.resfi.android.colors.ColorMethod
 import com.resfi.android.roi.*
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -168,12 +170,22 @@ private fun ResFiHome(openCvReady: Boolean) {
         mutableStateOf<Set<RejectReason>>(emptySet())
     }
 
+    // K1 hizalamasından gelen ROI, K2'nin BandAnalyzer sözleşmesine aktarılır.
+    var alignedRoi by remember { mutableStateOf<NormalizedRoi?>(null) }
+    var colorMethod by remember { mutableStateOf(ColorMethod.HSV_RULE_BASED) }
+    var bandObservations by remember { mutableStateOf<List<BandObservation>>(emptyList()) }
+    var bandPreview by remember { mutableStateOf<Bitmap?>(null) }
+    var bandMessage by remember { mutableStateOf("Hizalanmış ROI bekleniyor.") }
+    var isBandProcessing by remember { mutableStateOf(false) }
+    var bandAnalysisFailed by remember { mutableStateOf(false) }
+
     // Tek işlem akışı: ROI -> ROI kalite ölçümü -> hizalama.
     // Görüntü değişince önceki sonuçlar temizlenir.
     LaunchedEffect(chosenBitmap, inputMode, openCvReady) {
         roiPreview = null
         roiBitmap = null
         alignedPreview = null
+        alignedRoi = null
         roiMessage = "Henüz analiz yapılmadı"
         alignmentMessage = "Henüz hizalama yapılmadı"
         qualityMessage = "Henüz kalite ölçülmedi"
@@ -270,6 +282,16 @@ private fun ResFiHome(openCvReady: Boolean) {
                     alignmentMessage = "Açı: %.2f°  ·  Boyut: %d x %d px".format(
                         aligned.second, aligned.first.width, aligned.first.height
                     )
+                    // Gerçek dirençte ROI zaten yatay: ikinci kez döndürme yapma.
+                    // Kartta K1'in perspektif düzeltmesinden gelen görüntüyü kullan.
+                    alignedRoi = if (mode == InputMode.RESISTOR) {
+                        roi
+                    } else {
+                        roi.copy(
+                            bitmap = aligned.first,
+                            rotationDegrees = aligned.second.toFloat()
+                        )
+                    }
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -282,6 +304,47 @@ private fun ResFiHome(openCvReady: Boolean) {
             roiMessage = "ROI işlem hatası: ${e.message ?: "Bilinmeyen hata"}"
         } finally {
             isProcessing = false
+        }
+    }
+
+    // K2'yi yalnızca hizalanmış ROI mevcut olduğunda çalıştır.
+    // Renk yöntemi değişince K1 ROI tespiti tekrarlanmaz; yalnızca K2 analiz edilir.
+    LaunchedEffect(alignedRoi, colorMethod, openCvReady) {
+        bandObservations = emptyList()
+        bandPreview = null
+        bandMessage = "Hizalanmış ROI bekleniyor."
+        bandAnalysisFailed = false
+        isBandProcessing = false
+
+        val input = alignedRoi ?: return@LaunchedEffect
+        if (!openCvReady) {
+            bandMessage = "OpenCV başlatılamadı; bant analizi yapılamıyor."
+            return@LaunchedEffect
+        }
+
+        isBandProcessing = true
+        try {
+            val (bands, preview) = withContext(Dispatchers.Default) {
+                val candidates = ProjectionBandAnalyzer(colorMethod = colorMethod)
+                    .analyze(input)
+                val overlay = if (candidates.isEmpty()) null
+                else drawBandOverlay(input.bitmap, candidates)
+                candidates to overlay
+            }
+            bandObservations = bands
+            bandPreview = preview
+            bandMessage = when {
+                bands.isEmpty() -> "Bant adayı bulunamadı. Işık, odak ve ROI'yi kontrol edin."
+                bands.size == 4 -> "4 bant adayı bulundu. K3 doğrulaması henüz uygulanmadı."
+                else -> "${bands.size} bant adayı bulundu. Dört bantlı kod henüz doğrulanmadı."
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            bandAnalysisFailed = true
+            bandMessage = "K2 bant analizi hatası: ${e.message ?: "Bilinmeyen hata"}"
+        } finally {
+            isBandProcessing = false
         }
     }
 
@@ -316,7 +379,7 @@ private fun ResFiHome(openCvReady: Boolean) {
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold
                 )
-                Text("Görüntü İşleme · Kişi 1", color = TextMuted)
+                Text("Görüntü İşleme · K1 + K2", color = TextMuted)
             }
             StatusPill(
                 if (openCvReady) "OpenCV aktif" else "OpenCV hata",
@@ -325,7 +388,7 @@ private fun ResFiHome(openCvReady: Boolean) {
         }
 
         Text(
-            "Kamera, kart ve gerçek direnç için görüntü hazırlama",
+            "Kamera / ROI / hizalama / renk bant analizi",
             color = TextMuted,
             style = MaterialTheme.typography.bodyMedium
         )
@@ -391,8 +454,8 @@ private fun ResFiHome(openCvReady: Boolean) {
                 statusColor = TextMuted
             ) {
                 Text(
-                    "K1-01 Kalite  →  K1-02 Nesne tespiti  →  " +
-                            "K1-03 Kırpma  →  K1-07 Hizalama",
+                    "K1-01 Kalite → K1-02 Tespit → K1-03 ROI → " +
+                            "K1-07 Hizalama → K2 Bant ve renk analizi",
                     color = TextMuted,
                     style = MaterialTheme.typography.bodyMedium
                 )
@@ -488,10 +551,80 @@ private fun ResFiHome(openCvReady: Boolean) {
                     PreviewImage(it)
                 }
             }
+
+            StepCard(
+                title = "K2 · Bant ve renk analizi",
+                subtitle = "Hizalanmış ROI üzerinde 1D izdüşüm ve kural tabanlı renk sınıflandırma",
+                statusText = when {
+                    isBandProcessing -> "İŞLENİYOR"
+                    bandAnalysisFailed -> "HATA"
+                    bandObservations.isNotEmpty() -> "ADAYLAR"
+                    alignedRoi == null -> "BEKLİYOR"
+                    else -> "SONUÇ YOK"
+                },
+                statusColor = when {
+                    bandAnalysisFailed -> MaterialTheme.colorScheme.error
+                    bandObservations.isNotEmpty() -> Mint
+                    else -> TextMuted
+                }
+            ) {
+                Text("Renk sınıflandırma yöntemi", color = TextMuted)
+                Spacer(Modifier.height(6.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(
+                        selected = colorMethod == ColorMethod.HSV_RULE_BASED,
+                        onClick = { colorMethod = ColorMethod.HSV_RULE_BASED },
+                        label = { Text("HSV") }
+                    )
+                    FilterChip(
+                        selected = colorMethod == ColorMethod.LAB_DISTANCE_BASED,
+                        onClick = { colorMethod = ColorMethod.LAB_DISTANCE_BASED },
+                        label = { Text("CIE Lab") }
+                    )
+                }
+                if (isBandProcessing) {
+                    Spacer(Modifier.height(8.dp))
+                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                }
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    bandMessage,
+                    color = if (bandAnalysisFailed) MaterialTheme.colorScheme.error else TextMuted
+                )
+                bandPreview?.let { preview ->
+                    Spacer(Modifier.height(10.dp))
+                    PreviewImage(preview)
+                }
+                bandObservations.forEachIndexed { index, band ->
+                    Spacer(Modifier.height(8.dp))
+                    val colorNames = if (band.colorCandidates.isEmpty()) {
+                        "Belirsiz"
+                    } else {
+                        band.colorCandidates.sortedBy { it.ordinal }.joinToString(" / ") { it.turkishName() }
+                    }
+                    Text("Bant ${index + 1} · $colorNames", fontWeight = FontWeight.SemiBold)
+                    Text(
+                        "x=[${band.xStart}, ${band.xEndExclusive}) px  ·  " +
+                                "Kural skoru: %.2f".format(band.ruleScore),
+                        color = TextMuted,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+                if (bandObservations.isNotEmpty()) {
+                    Spacer(Modifier.height(10.dp))
+                    Text(
+                        "Aday renkler kesin sınıflandırma değildir; kural skoru " +
+                                "olasılık belirtmez. Yön / dört bant doğrulaması ve " +
+                                "ohm hesabı K3 ile eklenecek.",
+                        color = TextMuted,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+            }
         }
 
         Text(
-            "K1 · Kamera / ROI / Kalite / Hizalama     •     K2–K3 henüz bağlı değil",
+            "K1 → K2 bağlı   •   K3 yön / kod doğrulama ve direnç hesabı bekleniyor",
             color = TextMuted,
             style = MaterialTheme.typography.bodySmall
         )
@@ -634,4 +767,40 @@ private fun drawRoiOverlay(bitmap: Bitmap, bounds: Rect): Bitmap {
     }
     Canvas(output).drawRect(bounds, paint)
     return output
+}
+
+/** K2 görüntüsünde bant aralıklarını işaretler; orijinal ROI bitmap'ini değiştirmez. */
+private fun drawBandOverlay(bitmap: Bitmap, bands: List<BandObservation>): Bitmap {
+    val output = bitmap.copy(Bitmap.Config.ARGB_8888, true)
+        ?: error("Bant önizlemesi kopyalanamadı")
+    val canvas = Canvas(output)
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = android.graphics.Color.rgb(103, 226, 205)
+        style = Paint.Style.STROKE
+        strokeWidth = (bitmap.width * 0.006f).coerceAtLeast(2f)
+    }
+    bands.forEach { band ->
+        val left = band.xStart.coerceIn(0, output.width).toFloat()
+        val right = band.xEndExclusive.coerceIn(0, output.width).toFloat()
+        if (right > left) {
+            canvas.drawRect(left, 0f, right, output.height.toFloat() - 1f, paint)
+        }
+    }
+    return output
+}
+
+/** K2 sınıflandırıcı sözleşmesindeki enum etiketleri yalnızca kullanıcı arayüzünde çevrilir. */
+private fun ResistorColor.turkishName(): String = when (this) {
+    ResistorColor.BLACK -> "Siyah"
+    ResistorColor.BROWN -> "Kahverengi"
+    ResistorColor.RED -> "Kırmızı"
+    ResistorColor.ORANGE -> "Turuncu"
+    ResistorColor.YELLOW -> "Sarı"
+    ResistorColor.GREEN -> "Yeşil"
+    ResistorColor.BLUE -> "Mavi"
+    ResistorColor.VIOLET -> "Mor"
+    ResistorColor.GRAY -> "Gri"
+    ResistorColor.WHITE -> "Beyaz"
+    ResistorColor.GOLD -> "Altın"
+    ResistorColor.SILVER -> "Gümüş"
 }
