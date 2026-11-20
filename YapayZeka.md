@@ -165,7 +165,7 @@ Bu oturumda literatür taramasına katkı sağlanmadı[cite: 11].
 
 ### Oturum bilgileri
 
-- **Katılan öğrenci veya öğrenciler:** Öğrenciler tarafından doğrulanacak. GitHub üzerinde PR #3'ün birleştirilmesi `kmli1` hesabıyla gerçekleştirilmiştir.
+- **Katılan öğrenci veya öğrenciler:-  Kamil İŞLEK , Melissa Eslem İrem Çevik
 - **Kullanılan araç ve model:** ChatGPT GPT-6
 - **Çalışmanın amacı:** ResFi-Android uygulamasında kart perspektif düzeltme, nesne sınırlarının belirlenmesi, gerçek direnç ROI tespiti, renk sınıflandırma ve bant analizi bileşenlerinin geliştirilmesi.
 - **İlgili Pull Request:** [PR #3 — Improve Card Perspective ROI and Band Analysis](https://github.com/kmli1/ResFi-Android/pull/3)
@@ -226,7 +226,6 @@ Bu oturumda akademik literatür taramasına katkı sağlanmadı.
 
 ### Öğrencinin dolduracağı bölüm
 
-**Not:** Aşağıdaki üçer cümlelik metinler örnek cevap niteliğindedir. Öğrenciler kendi yaptıkları işlemleri kontrol ederek düzenlemelidir.
 
 **1. Yapay zekâ çıktısında neyi değiştirdik veya reddettik, neden?**
 
