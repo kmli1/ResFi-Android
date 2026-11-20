@@ -311,30 +311,26 @@ class ResistorBodyDetector {
             // Yuvarlatilmis govde uclarini
             // korumak icin kenar payi ekle.
 
-            val margin = (bounds.height * 0.05)
+
+            // Govde sinirlarindan ice dogru kirpma.
+            // Sol ve sag kenardan %2 kesiyoruz.
+
+            val sideCrop = (bounds.width * 0.02)
                 .roundToInt()
                 .coerceIn(2, 8)
 
-// Govdenin sol ve sag sinirlarini
-// daha dar bir kenar payiyla belirle.
+// Sol siniri saga kaydir.
+            val left = (bounds.x + sideCrop)
+                .coerceIn(0, w - 1)
 
-// Secilen konturun tum sinirlarini koru.
-// firstX / lastX sutun filtresi egik direncin
-// gercek govde kisimlarini kesebiliyor.
+// Sag siniri sola kaydir.
+            val right = (endX - sideCrop)
+                .coerceIn(left + 1, w)
 
-            val horizontalMargin = (bounds.height * 0.12)
-                .roundToInt()
-                .coerceIn(3, 20)
-
+// Ust ve alt sinirlari koru.
             val verticalMargin = (bounds.height * 0.04)
                 .roundToInt()
                 .coerceIn(2, 8)
-
-            val left = (bounds.x - horizontalMargin)
-                .coerceAtLeast(0)
-
-            val right = (endX + horizontalMargin)
-                .coerceAtMost(w)
 
             val top = (bounds.y - verticalMargin)
                 .coerceAtLeast(0)
@@ -342,19 +338,12 @@ class ResistorBodyDetector {
             val bottom = (endY + verticalMargin)
                 .coerceAtMost(h)
 
-
-
             android.util.Log.d(
                 "ResFiROI",
-                "Contour bounds=${bounds.x},${bounds.y}," +
-                        "${bounds.width},${bounds.height}; " +
-                        "columnRange=$firstX..$lastX; " +
-                        "finalROI=[$left,$top,$right,$bottom]"
+                "SideCrop=$sideCrop, ROI=[$left,$top,$right,$bottom]"
             )
 
-
             return Rect(left, top, right, bottom)
-
 
         } finally {
             contours.forEach { it.release() }
