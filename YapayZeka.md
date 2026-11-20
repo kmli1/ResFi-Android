@@ -33,7 +33,7 @@ Bu dosyadaki oturum kayıtları yapay zekâ yardımıyla hazırlanır. Her kayı
 
 
 
-## Oturum 4 — 17 Kasım 2026
+## Oturum 2 — 17 Kasım 2026
 
 ### Oturum bilgileri
 
@@ -120,18 +120,7 @@ Kamil İŞLEK , Melissa Eslem İrem ÇEVİK
 
 
 
-
-
-
-
-
-
-
-
-
-
-
-## Oturum [Oturum Numarası] - 17.11.2026
+## Oturum 3 - 17.11.2026
 ### Oturum bilgileri
 - Katılan öğrenci veya öğrenciler: Melissa (K2)
 - Kullanılan araç ve biliniyorsa model: Gemini
@@ -165,3 +154,100 @@ Bu oturumda literatür taramasına katkı sağlanmadı[cite: 11].
 - Yapay zekânın kaynak bilgisi veya yorumunda hangi düzeltmeleri yaptık?
 - Bu oturumda ne öğrendik?
 - Kaydı kontrol eden öğrenciler:
+- Kamil İŞLEK , Melissa Eslem İrem Çevik
+
+
+
+
+
+
+## Oturum 4 — 19 Kasım 2026
+
+### Oturum bilgileri
+
+- **Katılan öğrenci veya öğrenciler:** Öğrenciler tarafından doğrulanacak. GitHub üzerinde PR #3'ün birleştirilmesi `kmli1` hesabıyla gerçekleştirilmiştir.
+- **Kullanılan araç ve model:** ChatGPT GPT-6
+- **Çalışmanın amacı:** ResFi-Android uygulamasında kart perspektif düzeltme, nesne sınırlarının belirlenmesi, gerçek direnç ROI tespiti, renk sınıflandırma ve bant analizi bileşenlerinin geliştirilmesi.
+- **İlgili Pull Request:** [PR #3 — Improve Card Perspective ROI and Band Analysis](https://github.com/kmli1/ResFi-Android/pull/3)
+- **Branch:** `feat/k1-k2-integration` → `main`
+- **İlgili uygulama commit'i:** Öğrenci tarafından doldurulacak.
+- **PR durumu:** Merged
+- **Değişiklik kapsamı:** 7 dosya, 2062 eklenen ve 423 silinen satır.
+
+
+
+### Yapay zekâ katkısı
+
+| İş | Katkı türü | İlgili dosya veya fonksiyon | Uygulama durumu |
+|---|---|---|---|
+| Eğik kartların tespit edilmesi için kontur ve dörtgen analizinin değerlendirilmesi | Yöntem önerisi, hata ayıklama | `CardBoundsDetector.kt` | Kod önerileri verildi; PR içindeki kesin eşleşme doğrulanmadı. |
+| Kartın köşelerinin sıralanması ve perspektif düzeltme işleminin geliştirilmesi | Kod üretimi, yöntem önerisi | `CardPerspectiveNormalizer.kt` | Güncellenmiş kod verildi. Öğrenci bazı görüntülerde başarılı sonuç bildirdi. |
+| Kart ve gerçek direnç modlarının ROI akışlarının değerlendirilmesi | Hata ayıklama, kod üretimi | `MainActivity.kt` | Entegrasyon değişiklikleri önerildi; uygulamanın tamamı bağımsız test edilmedi. |
+| Gerçek direnç gövdesinin arka plandan ayrılması | Kod üretimi, yöntem önerisi | `ResistorBodyDetector.kt` | ROI sınırları ve kenar payları için kod önerileri verildi. |
+| Gerçek direncin hizalanması ve ROI boyutunun değerlendirilmesi | Hata ayıklama, sonuç yorumlama | `ResistorRoiExtractor.kt` | Kırpma ve hizalama önerileri verildi; farklı açılarda tam doğrulama yapılmadı. |
+| Bant sayısı ve yanlış bant tespitlerinin incelenmesi | Hata ayıklama, sonuç yorumlama | `ProjectionBandAnalyzer.kt` | K2 çıktıları yorumlandı; tüm kod değişikliklerinin katkı sahibi doğrulanmadı. |
+| Renklerin ayrıştırılması ve benzer renklerin değerlendirilmesi | Yöntem önerisi, sonuç yorumlama | `ColorClassifier.kt` | Renk karışıklıkları tartışıldı; PR'daki kodun bağımsız doğrulaması yapılmadı. |
+| Kart test görsellerinin hazırlanması | Test hazırlama | K1/K2 test görüntüleri | Örnekler üretildi; bütün test paketinin tamamlandığı doğrulanmadı. |
+| GitHub üzerinden geliştirmelerin aktarılması | Dokümantasyon | PR #3 | Commit ve push komutları açıklandı; PR'ın birleştiği öğrenci ekranından doğrulandı. |
+
+### Yöntem ve ders kapsamına uygunluk
+
+Bu çalışmada klasik görüntü işleme ve geometrik kurallara dayalı yaklaşımlar değerlendirilmiştir.
+
+Kart ve direnç nesnelerinin tespit edilmesi için HSV ve Lab renk uzayları, eşikleme, morfolojik işlemler, kontur analizi ve geometrik sınır belirleme yöntemleri üzerinde çalışılmıştır.
+
+Perspektifli kartların düzeltilmesinde dört köşe tespiti ve perspektif dönüşümünden yararlanılması önerilmiştir. Amaç, farklı açılardaki kartları bant analizi için yatay ve standart bir görünüme dönüştürmektir.
+
+Gerçek direnç modunda ROI kırpma, nesne gövdesinin korunması ve geometrik hizalama işlemleri incelenmiştir.
+
+Bantların belirlenmesi ve renklerin ayrıştırılmasında klasik görüntü işleme ile kural tabanlı yöntemler esas alınmıştır.
+
+Bu oturumda derin öğrenme, hazır eğitilmiş modeller, OCR motorları, görüntü anlama servisleri, SVM veya k-NN kullanılmasını öneren bir katkı bulunmamaktadır. Bununla birlikte, PR içindeki bütün kodların ders kurallarına uygunluğu ayrıca kontrol edilmelidir.
+
+### Literatür taramasına yapay zekâ katkısı
+
+Bu oturumda akademik literatür taramasına katkı sağlanmadı.
+
+`Literatur.md` dosyasında bu oturum kapsamında değişiklik yapılmadı. Kaynak adı, yazar, yayın yılı veya DOI bilgisi üretilmedi.
+
+### Doğrulama ve açık sorunlar
+
+- Öğrencinin paylaştığı GitHub ekran görüntüsünde PR #3'ün `main` dalına birleştirildiği görülmüştür.
+- PR kapsamında yedi Kotlin dosyasında değişiklik bulunmaktadır.
+- Öğrencinin paylaştığı uygulama ekranlarında bazı kart görüntülerinde nesne tespiti ve perspektif düzeltme aşamalarının çalıştığı görülmüştür.
+- Bazı perspektifli kartlarda `NO_OBJECT` hatası oluştuğu öğrenci tarafından bildirilmiştir.
+- K1-03 çıktılarında zaman zaman arka planın ROI içerisinde kaldığı gözlenmiştir.
+- 45° test görseli üzerinde Python/OpenCV ile yapılan önceki teknik denemede dörtgen adayının bulunabildiği görülmüştür. Bu sonuç Android uygulamasının tamamının doğru çalıştığını kanıtlamamaktadır.
+- K2 analizinde bazı arka plan bölgelerinin fazladan bant olarak yorumlanabildiği öğrenci ekranlarından anlaşılmıştır.
+- Bu kayıt hazırlanırken PR #3'ün tamamı Android emülatöründe veya fiziksel cihazda bağımsız olarak test edilmemiştir.
+- GitHub ekranındaki kontrol sayısı, bütün görüntü işleme testlerinin başarılı olduğunu tek başına göstermemektedir.
+- Önerilen yedek perspektif dedektörünün PR #3'e dahil edildiği doğrulanmamıştır.
+- ROI boyutu ve hizalama ile ilgili sonraki değişiklikler, bu PR kapsamında kesin olarak doğrulanmış sonuçlar gibi değerlendirilmemelidir.
+
+### Öğrencinin dolduracağı bölüm
+
+**Not:** Aşağıdaki üçer cümlelik metinler örnek cevap niteliğindedir. Öğrenciler kendi yaptıkları işlemleri kontrol ederek düzenlemelidir.
+
+**1. Yapay zekâ çıktısında neyi değiştirdik veya reddettik, neden?**
+
+ Yapay zekânın önerdiği kart tespiti ve ROI düzenleme yöntemlerini mevcut Android uygulamamızın mimarisine göre değerlendirdik. Özellikle kenar boşluklarının gereğinden fazla kırpılmasının renk bantlarının kaybolmasına neden olabileceğini dikkate aldık. Bu nedenle tüm önerileri doğrudan uygulamak yerine mevcut çalışan özellikleri koruyacak değişikliklere öncelik verdik.
+
+**2. Hangi kodu ve sonucu kendimiz kontrol ettik?**
+
+Kart tespiti, perspektif düzeltme ve bant analizi aşamalarının çıktılarını uygulamanın K1 ve K2 ekranları üzerinden değerlendirmeyi esas aldık. Farklı açılarda çekilmiş görüntülerde ROI'nin nesneyi doğru kapsayıp kapsamadığını karşılaştırdık. Bazı örneklerde başarılı sonuçlar görülürken perspektifli görüntülerde ve arka plan ayrımında iyileştirme gerektiren durumları belirledik.
+
+**3. Önerilen kaynaklardan hangilerini kendimiz okuyup doğruladık?**
+
+Bu oturum kapsamında yeni bir akademik makale listesi oluşturulmadı. Görüntü işleme yöntemlerini uygularken OpenCV tabanlı geometrik işlemlerin kullanımını değerlendirdik. Başvurulan teknik dokümanların bağlantılarını ve içeriklerini teslim öncesinde ayrıca doğrulamamız gerektiğini not ettik.
+
+**4. Yapay zekânın kaynak bilgisi veya yorumunda hangi düzeltmeleri yaptık?**
+
+Yapay zekânın bazı görüntülerdeki başarılı sonucu bütün açılarda kesin başarı olarak yorumlamamaya dikkat ettik. ROI tespitinin başarılı olmasının bantların da doğru sınıflandırıldığı anlamına gelmediğini değerlendirdik. Ayrıca önerilen algoritmaların gerçek Android ortamında test edilmeden doğrulanmış kabul edilmemesi gerektiğini dikkate aldık.
+
+**5. Bu oturumda ne öğrendik?**
+
+Kart ve gerçek direnç görüntülerinin farklı geometrik özelliklere sahip olduğunu ve tek bir ROI yönteminin her durumda yeterli olmayabileceğini öğrendik. Perspektif dönüşümünde köşe sıralamasının ve ROI sınırlarının doğru belirlenmesinin sonuç üzerinde önemli etkisi olduğunu gördük. Ayrıca görüntü işleme sistemini nesne tespiti, hizalama, bant bulma ve renk sınıflandırma gibi bağımsız aşamalara ayırarak hata ayıklamanın daha sistematik olduğunu öğrendik.
+
+**6. Kaydı kontrol eden öğrenciler**
+
+- Kamil İŞLEK , Melissa Eslem İrem Çevik
