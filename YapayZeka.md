@@ -1,5 +1,97 @@
 Bu dosyadaki oturum kayıtları yapay zekâ yardımıyla hazırlanır. Her kayıt, yalnızca belirtilen oturumun erişilebilir bağlamını kapsar. Öğrenciler kayıtları kontrol etmekten, kaynakları doğrulamaktan ve teslim edilen çalışmanın tamamını açıklayabilmekten sorumludur.
 
+## Oturum 0 — 29 Eylül 2026
+### Ön Hazırlık (Pre-Development), Literatür ve Yöntem Araştırması
+
+### Oturum bilgileri
+
+- **Katılan öğrenci veya öğrenciler: Kamil İŞLEK , Melissa Eslem İrem ÇEVİK , Cihan ARSLAN 
+- **Kullanılan araç ve model:** ChatGPT (ön hazırlıkta kullanılan model sürümü doğrulanmadı).
+- **Çalışmanın amacı:** ResFi projesinin geliştirilmesine başlanmadan önce direnç renk kodu okuma problemini araştırmak, klasik görüntü işleme yöntemlerini değerlendirmek, sistem mimarisini planlamak ve ekip üyeleri arasındaki görev dağılımını oluşturmak.
+- **İlgili uygulama commit'i veya Pull Request:** Bu hazırlık çalışmasıyla doğrudan eşleşen commit doğrulanmadı.
+- 
+- **Tarih açıklaması:** 29 Eylül 2026, erişilebilir ön hazırlık raporunun tarihidir.
+
+### Yapay zekâ katkısı
+
+| İş | Katkı türü | İlgili dosya veya fonksiyon | Uygulama durumu |
+|---|---|---|---|
+| Direnç renk kodlarının araştırılması | Kavram açıklama, literatür desteği | Vishay Resistor Color Code Chart | Teknik kaynak başlangıç raporunda değerlendirildi. |
+| HSV tabanlı renk eşikleme yönteminin araştırılması | Yöntem önerisi, literatür desteği | OpenCV `inRange` | Yöntem incelendi; bu aşamada uygulama testi doğrulanmadı. |
+| Geometrik görüntü düzeltme yöntemlerinin değerlendirilmesi | Kavram açıklama, yöntem önerisi | OpenCV geometrik dönüşümler | Teknik kaynak raporda belirtildi; uygulama testi doğrulanmadı. |
+| Görüntü işleme aşamalarının planlanması | Yöntem önerisi, dokümantasyon | ROI, hizalama, renk/bant analizi | Geliştirme aşamaları için plan oluşturuldu. |
+| Üç kişilik görev dağılımının planlanması | Dokümantasyon | K1, K2, K3 görev rehberleri | Görev rehberleri hazırlandı. |
+| GitHub iş birliği sürecinin değerlendirilmesi | Kavram açıklama, dokümantasyon | Git branch, commit, Pull Request | Git ve GitHub belgeleri raporda kaynak gösterildi. |
+
+### Yöntem ve ders kapsamına uygunluk
+
+Ön hazırlık aşamasında ResFi uygulamasının, direnç üzerindeki renk bantlarını klasik görüntü işleme yöntemleriyle tespit etmesi hedeflenmiştir.
+
+Renk analizi için HSV ve Lab renk uzayları, nesne tespiti için eşikleme ve kontur analizi, eğik görüntüler için geometrik dönüşüm yöntemleri değerlendirilmiştir. Direnç bantlarının renk kodlarıyla sayısal değere dönüştürülmesi için üretici teknik dokümantasyonundan yararlanılması planlanmıştır.
+
+Üç kişilik ekip için görüntü kalitesi ve ROI tespiti (K1), bant ve renk analizi (K2), sonuç değerlendirme ve entegrasyon (K3) görev alanları belirlenmiştir.
+
+Önerilen yöntemlerde derin öğrenme, hazır eğitilmiş modeller, OCR, SVM ve k-NN kullanılmamıştır. Bu aşama esas olarak araştırma ve tasarım çalışmasıdır; bütün algoritmaların uygulanıp test edildiği iddia edilmemektedir.
+
+### Literatür taramasına yapay zekâ katkısı
+
+Başlangıç raporunda aşağıdaki resmî teknik kaynakların kontrol edildiği kaydedilmiştir.
+
+| Kaynak veya arama konusu | Yapay zekânın yaptığı işlem | Erişim ve doğrulama durumu | Literatur.md dosyasına katkı |
+|---|---|---|---|
+| OpenCV — Thresholding Operations using inRange | HSV renk eşikleme yönteminin değerlendirilmesi | Resmî teknik belgenin kontrol edildiği raporda kayıtlı; kapsamlı inceleme doğrulanmadı | Yöntem incelemesi planlandı, dosyaya eklendiği doğrulanmadı |
+| OpenCV — Geometric Image Transformations | Geometrik ve perspektif dönüşüm yöntemlerinin değerlendirilmesi | Resmî teknik belgenin kontrol edildiği raporda kayıtlı; kapsamlı inceleme doğrulanmadı | Yöntem incelemesi planlandı, dosyaya eklendiği doğrulanmadı |
+| Vishay — Resistor Color Code Chart | Direnç renklerinin rakam, çarpan ve tolerans karşılıklarının araştırılması | Üretici teknik belgesi başlangıç raporunda kaynak gösterildi | Kaynak incelemesi planlandı, dosyaya eklendiği doğrulanmadı |
+
+**Kaynak bağlantıları:**
+
+1. https://docs.opencv.org/4.x/da/d97/tutorial_threshold_inRange.html
+2. https://docs.opencv.org/4.x/da/d54/group__imgproc__transform.html
+3. https://www.vishay.com/docs/49411/resistor_color_code_calculator.pdf
+
+Bu kaynaklar teknik dokümantasyon niteliğindedir. Dersin gerektirdiği üç akademik makalelik literatür taramasının tamamlandığı anlamına gelmemektedir.
+
+### Doğrulama ve açık sorunlar
+
+- 29 Eylül 2026 tarihli ResFi ön hazırlık raporu ve ekip görev rehberleri erişilebilir durumdadır.
+- Kaynaklar başlangıç raporunda belirtilmiştir; bu kayıt hazırlanırken kaynakların tam metinleri yeniden incelenmemiştir.
+- Akademik makalelerin kapsamlı yöntem ve sonuç karşılaştırması tamamlanmış olarak doğrulanmamıştır.
+- Bu aşamada Android uygulamasına ait çalışan bir model veya cihaz testi doğrulanmamıştır.
+- Görüntü işleme yöntemlerinin farklı ışık ve açı koşullarındaki başarısı daha sonraki geliştirme aşamalarında test edilmek üzere planlanmıştır.
+- `Literatur.md` dosyasına bu kayıt kapsamında değişiklik yapılmamıştır.
+
+### Öğrencinin dolduracağı bölüm
+
+
+
+**1. Yapay zekâ çıktısında neyi değiştirdik veya reddettik, neden?**
+
+Yapay zekânın önerdiği görüntü işleme yaklaşımlarını ders kapsamında izin verilen yöntemlere göre değerlendirdik. Öğrenilmiş sınıflandırıcılar yerine HSV, Lab ve geometrik kurallara dayalı çözümlere odaklanmayı tercih ettik. Projenin kapsamını yönetilebilir tutmak için geliştirme aşamalarını ekip üyeleri arasında ayrı sorumluluklara bölmeyi planladık.
+
+**2. Hangi kodu ve sonucu kendimiz kontrol ettik?**
+
+Bu aşamada uygulama kodunun çalışmasını test etmekten çok proje gereksinimlerini ve geliştirme planını değerlendirdik. K1, K2 ve K3 görevlerinin birbirleriyle nasıl bağlantılı olacağını incelemeyi hedefledik. Algoritmaların gerçek görüntülerdeki doğruluğunu daha sonraki aşamalarda test etmeyi planladık.
+
+**3. Önerilen kaynaklardan hangilerini kendimiz okuyup doğruladık?**
+
+OpenCV'nin HSV renk eşikleme ve geometrik dönüşüm belgelerini araştırma kaynaklarımız arasına aldık. Direnç renk kodlarının anlamlarını doğrulamak amacıyla Vishay'ın teknik dokümantasyonunu değerlendirmeyi planladık. Kaynakların hangi bölümlerini doğrudan incelediğimizi teslim öncesinde ayrıca kontrol etmemiz gerektiğini not ettik.
+
+**4. Yapay zekânın kaynak bilgisi veya yorumunda hangi düzeltmeleri yaptık?**
+
+Teknik dokümantasyon kaynakları ile akademik yayınların aynı türde olmadığını dikkate aldık. OpenCV belgelerinin algoritma kullanımını açıklasa da tek başına bilimsel literatür karşılaştırması yerine geçmediğini değerlendirdik. Bu nedenle akademik kaynak incelemesini ayrı bir çalışma aşaması olarak ele almaya karar verdik.
+
+**5. Bu oturumda ne öğrendik?**
+
+Görüntüden direnç değeri hesaplayabilmek için nesne tespiti, geometrik hizalama, bant ayrıştırma ve renk yorumlama aşamalarının birlikte çalışması gerektiğini öğrendik. Klasik görüntü işleme yöntemlerinin uygun eşikler ve geometrik kurallarla uygulanabileceğini gördük. Ayrıca iyi bir yazılım geliştirme sürecinin kodlamadan önce araştırma, görev dağılımı ve doğrulama planlaması gerektirdiğini anladık.
+
+**6. Kaydı kontrol eden öğrenciler:**
+
+Kamil İŞLEK , Melissa Eslem İrem ÇEVİK , Cihan ARSLAN 
+
+
+
+
+
 ## Oturum 1 — 11 Kasım 2026
 
 ### Oturum bilgileri
