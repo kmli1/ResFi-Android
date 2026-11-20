@@ -26,19 +26,110 @@ Bu dosyadaki oturum kayıtları yapay zekâ yardımıyla hazırlanır. Her kayı
 - Android geliştirme belgeleri ile OpenCV paket dağıtımı araştırıldı; uygulama bağımlılık sürümlerine dayanak oluşturuldu.
 - Akademik direnç tanıma makalelerinin kaynak doğrulaması bu oturumda yapılmadı; `Literatur.md` boş şablon olarak hazırlandı.
 
+### Öğrencinin dolduracağı bölüm
+- Bu oturumda sadece proje iskeleti oluşturulmuş ve opencv kütüphanesi incelenmiştir.
+- Kaydı kontrol eden öğrenciler: Kamil İŞLEK , Melissa Eslem İrem ÇEVİK , Cihan ARSLAN 
+
+
+
+
+## Oturum 4 — 17 Kasım 2026
+
+### Oturum bilgileri
+
+- **Katılan öğrenci veya öğrenciler:** Öğrenciler tarafından doğrulanacak. GitHub kayıtlarında commit yazarı kmli1, PR'ı birleştiren hesap Melissaseslemcevik olarak görünmektedir.
+- **Kullanılan araç ve model:** ChatGPT (GPT-6, bu kaydı hazırlayan araç). PR geliştirme aşamasında kullanılan model sürümü ayrıca doğrulanmadı.
+- **Çalışmanın amacı:** ResFi-Android uygulamasının K1 modülünde kamera görüntü kalitesi, nesne tespiti, ROI belirleme ve geometrik hizalama çalışmalarının geliştirilmesi.
+- **İlgili pull request:** https://github.com/kmli1/ResFi-Android/pull/1
+- **Branch:** feat/k1-roi → main
+- **İlgili commitler:**
+  - d17aa4d — feat(k1): camera ROI quality and alignment
+  - 23356b3 — fix(ci): add Gradle wrapper
+  - 875eec0 — fix(ci): configure Android API 37.0
+  - 7117677 — Merge branch 'main' into feat/k1-roi
+
+**Tarih notu:** Commitler 17 Kasım 2026 tarihinde oluşturulmuştur. PR birleşmesi yaklaşık 18 Kasım 2026 tarihinde gerçekleşmiştir. Bu yapay zekâ katkı kaydı 20 Kasım 2026 tarihinde geriye dönük hazırlanmıştır.
+
+### Yapay zekâ katkısı
+
+| İş | Katkı türü | İlgili dosya veya fonksiyon | Uygulama durumu |
+|---|---|---|---|
+| Kamera görüntüsünün kalite açısından değerlendirilmesi | Kavram açıklama, yöntem önerisi | QualityChecker.kt, QualityRules.kt | Yöntem ve örnek kod desteği sağlandı. PR ile tam eşleşme doğrulanmadı. |
+| Görüntü kalitesi için test senaryoları oluşturulması | Kod üretimi, test hazırlama | QualityRulesTest.kt | Örnek test kodu hazırlandı. Gerçek test sonucu doğrulanmadı. |
+| Görüntüden nesne sınırlarının ve ROI bölgesinin belirlenmesi | Yöntem önerisi, hata ayıklama | K1 ROI tespit akışı | Geometrik ve kontur tabanlı yöntemler açıklandı. PR'daki tam uygulama doğrulanmadı. |
+| Eğik görüntülerde hizalama ve perspektif işlemlerinin değerlendirilmesi | Kavram açıklama, yöntem önerisi | K1 geometrik hizalama akışı | Yöntem desteği sağlandı. Bu PR için cihaz testi doğrulanmadı. |
+| Gradle Wrapper ve Android API yapılandırmasının değerlendirilmesi | Hata ayıklama, sonuç yorumlama | gradlew, Gradle yapılandırması | İlgili commitler incelendi. Kodların yapay zekâ tarafından yazıldığı doğrulanmadı. |
+| Pull Request ve geliştirme sürecinin raporlanması | Dokümantasyon | PR #1, YapayZeka.md | Oturum kaydı hazırlandı. Depoya eklenmesi öğrenci tarafından yapılacak. |
+
+### Yöntem ve ders kapsamına uygunluk
+
+Projenin görüntü işleme aşamalarında klasik görüntü işleme ve geometrik kurallara dayalı yaklaşımlar ele alınmıştır.
+
+Kamera görüntüsünün kalitesini değerlendirmek için bulanıklık, parlaklık ve kontrast gibi ölçütlerin kullanılması önerilmiştir. ROI belirleme ve hizalama işlemleri için eşikleme, kenar ve kontur analizi, geometrik sınır belirleme ve döndürme gibi yöntemler üzerinde durulmuştur.
+
+Bu yaklaşımlar, renk bantlarını belirlemek için eğitilmiş bir sınıflandırıcıya ihtiyaç duymadan çalışabilecek şekilde tasarlanmıştır.
+
+Bu oturumda derin öğrenme, hazır eğitilmiş görüntü modelleri, OCR motorları, görüntü anlama servisleri, SVM veya k-NN kullanılmasını öneren bir katkı bulunmamaktadır.
+
+PR kapsamındaki bütün kaynak dosyaların ayrıntılı incelemesi tamamlanmadığından, tüm uygulamanın ders kurallarına uygunluğu ayrıca doğrulanmalıdır.
+
+### Literatür taramasına yapay zekâ katkısı
+
+Bu oturumda doğrulanabilir bir akademik literatür taraması katkısı bulunmamaktadır.
+
+Literatur.md dosyasına bu oturum kapsamında ekleme yapılmamıştır.
+
 ### Doğrulama ve açık sorunlar
-- ZIP içeriğinin dosya yapısı otomatik olarak kontrol edilebilir; Android SDK, Gradle derleme ve telefon testi bu oturumda yapılmadı.
-- Gradle Sync, kamera izinleri, OpenCV native yükleme ve testler ekip bilgisayarlarında doğrulanacak.
-- Etiketli fotoğraflar, akademik literatür ve görüntü işleme modülleri henüz üretilmedi.
-- Gerekirse sürüm/kurulum uyumsuzlukları gerçek hata kayıtlarına göre düzeltilecek.
+
+- GitHub ekranında PR #1'in başarıyla birleştirildiği görülmüştür.
+- PR kapsamında dört commit ve 18 değişen dosya bulunmaktadır.
+- İlk K1 commit'i ve Gradle Wrapper commit'i için başarısız CI işaretleri görülmüştür.
+- Son birleştirme commit'inde başarılı CI kontrolü görünmektedir.
+- CI işaretleri, görüntü işleme algoritmasının gerçek fotoğraflarda doğru çalıştığını tek başına kanıtlamaz.
+- Bu kayıt hazırlanırken Android uygulaması yeniden derlenmemiş ve fiziksel cihaz testi gerçekleştirilmemiştir.
+- Daha sonraki tarihlerde incelenen 45 derece direnç kırpma hataları bu PR'ın test sonucu olarak değerlendirilmemiştir.
+- Doğrulanmayan testler ve uygulama ayrıntıları kesin sonuç şeklinde raporlanmamıştır.
 
 ### Öğrencinin dolduracağı bölüm
-- Yapay zekâ çıktısında neyi değiştirdik veya reddettik, neden?
-- Hangi kodu ve sonucu kendimiz kontrol ettik?
-- Önerilen kaynaklardan hangilerini kendimiz okuyup doğruladık?
-- Yapay zekânın kaynak bilgisi veya yorumunda hangi düzeltmeleri yaptık?
-- Bu oturumda ne öğrendik?
-- Kaydı kontrol eden öğrenciler:
+
+
+**1. Yapay zekâ çıktısında neyi değiştirdik veya reddettik, neden?**
+
+Yapay zekânın ROI ve görüntü kalitesi için önerdiği yöntemleri uygulamamızın ihtiyaçlarına göre değerlendirdik. Gereksiz karmaşıklık oluşturabilecek önerileri doğrudan kullanmak yerine mevcut mimariyle uyumlu çözümlere öncelik verdik.
+
+**2. Hangi kodu ve sonucu kendimiz kontrol ettik?**
+
+K1 modülündeki görüntü kalitesi, ROI ve hizalama bileşenlerini Android Studio üzerinden incelemeyi esas aldık. GitHub Actions sonuçlarının başarılı olmasının, görüntü işleme algoritmasının doğruluğunu tek başına göstermediğini dikkate aldık.
+
+**3. Önerilen kaynaklardan hangilerini kendimiz okuyup doğruladık?**
+
+Bu oturum kapsamında doğrulanmış bir akademik kaynak listesi oluşturulmadı. Daha sonra yararlandığımız teknik belgelerin kaynak bilgilerini ayrıca kontrol ederek rapora eklemeyi planladık.
+
+**4. Yapay zekânın kaynak bilgisi veya yorumunda hangi düzeltmeleri yaptık?**
+
+Başarılı derleme sonuçlarını gerçek görüntülerdeki tespit başarısıyla eşdeğer değerlendirmemeye dikkat ettik. Doğrulanmamış yöntem sonuçlarını kesin başarı olarak ifade etmekten kaçındık.
+
+**5. Bu oturumda ne öğrendik?**
+
+Görüntü kalitesi kontrolü, nesne tespiti, ROI seçimi ve geometrik hizalamanın birbirinden farklı işlemler olduğunu öğrendik. Ayrıca yazılımın derlenmesiyle görüntü işleme algoritmasının doğru çalışmasının ayrı ayrı test edilmesi gerektiğini gördük.
+
+**6. Kaydı kontrol eden öğrenciler:**
+
+Kamil İŞLEK , Melissa Eslem İrem ÇEVİK
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 ## Oturum [Oturum Numarası] - 17.11.2026
 ### Oturum bilgileri
