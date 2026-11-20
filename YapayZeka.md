@@ -248,3 +248,92 @@ Kart ve gerçek direnç görüntülerinin farklı geometrik özelliklere sahip o
 **6. Kaydı kontrol eden öğrenciler**
 
 - Kamil İŞLEK , Melissa Eslem İrem Çevik
+
+
+
+
+
+
+## Oturum 6 — 20 Kasım 2026
+
+### Oturum bilgileri
+
+- **Katılan öğrenci veya öğrenciler:** 
+- **Kullanılan araç ve model:** ChatGPT (GPT-6). Bu oturumdaki kod önerileri ve hata ayıklama çalışmalarında yapay zekâ desteğinden yararlanılmıştır.
+- **Çalışmanın amacı:** ResFi-Android uygulamasının gerçek direnç modunda ROI sınırlarını iyileştirmek, gereksiz arka planı azaltmak ve eğik dirençlerde ortaya çıkan kısmi görüntü kaybını incelemek.
+- **İlgili Pull Request:** https://github.com/kmli1/ResFi-Android/pull/5
+- **PR başlığı:** `wip: integrate card ROI and resistor detection improvements`
+- **Branch:** `feat/k1-k2-integration` → `main`
+- **İlgili uygulama commit'i:** 
+- **PR durumu:** Merged
+- **Değişiklik kapsamı:** 2 dosya, 87 eklenen ve 43 silinen satır.
+
+**Tarih notu:** Paylaşılan GitHub ekranında PR #5'in 20 Kasım 2026 tarihinde birleştirildiği görülmektedir. Bu kayıt aynı tarihte, erişilebilir konuşma ve öğrenci tarafından paylaşılan kodlar esas alınarak hazırlanmıştır.
+
+### Yapay zekâ katkısı
+
+| İş | Katkı türü | İlgili dosya veya fonksiyon | Uygulama durumu |
+|---|---|---|---|
+| Gerçek direnç ROI'sindeki gereksiz kenar boşluklarının incelenmesi | Hata ayıklama, sonuç yorumlama | `ResistorBodyDetector.kt` | Mevcut kod incelendi; kenar paylarının azaltılması önerildi. |
+| Direnç gövdesinin sol ve sağ sınırlarının içeri çekilmesi | Kod üretimi, yöntem önerisi | `ResistorBodyDetector.kt` | `%2` oranlı `sideCrop` kodu verildi; PR ekranında ilgili değişiklik görüldü. |
+| Hizalama sonrasında görüntünün yatay olarak kırpılması | Kod üretimi, hata ayıklama | `ResistorRoiExtractor.kt` | Sol ve sağdan `%15` kırpma öneren kod verildi; PR içindeki kesin değer ayrıca doğrulanmadı. |
+| ROI kırpma oranlarının karşılaştırılması | Kavram açıklama, yöntem önerisi | `SIDE_CROP_RATIO` | `%10`, `%15` ve `%20` oranlarının etkileri açıklandı; kapsamlı test yapılmadı. |
+| 45° eğik dirençlerde kısmi görüntü kaybının incelenmesi | Hata ayıklama, sonuç yorumlama | `ResistorAxisAligner.kt`, `ResistorRoiExtractor.kt` | Olası nedenler belirlendi; kesin hata kaynağı doğrulanmadı. |
+| K1-02 ile K1-03 görüntülerinin karşılaştırılması | Sonuç yorumlama | ROI tespit ve hizalama çıktıları | Öğrencinin ekran görüntüleri incelendi; sol taraftaki bantların kaybolduğu görüldü. |
+| GitHub üzerinden değişikliklerin kaydedilmesi | Dokümantasyon | PR #5 | Git komutları açıklandı; PR'ın `main` dalına birleştirildiği öğrenci ekranından doğrulandı. |
+
+### Yöntem ve ders kapsamına uygunluk
+
+Bu oturumda gerçek direnç gövdesinin görüntü içerisindeki sınırlarının klasik görüntü işleme ve geometrik kurallarla belirlenmesi üzerinde çalışılmıştır.
+
+ROI sınırlarını ayarlamak için kontur tabanlı nesne tespiti, geometrik koordinat hesaplamaları ve piksel tabanlı kırpma işlemleri değerlendirilmiştir. Direnç gövdesinin sağ ve sol kenarlarındaki gereksiz boşluğu azaltmak için oransal kırpma yöntemleri önerilmiştir.
+
+Eğik dirençlerde hizalama işleminin görüntünün bir bölümünü kaybettirebileceği değerlendirilmiştir. Bu nedenle döndürme öncesindeki ROI ile döndürme sonrasındaki görüntünün karşılaştırılması önerilmiştir.
+
+Bu çalışmalar kapsamında derin öğrenme, hazır eğitilmiş modeller, OCR motorları, görüntü anlama servisleri, SVM veya k-NN kullanılmasına yönelik bir öneri yapılmamıştır. PR kapsamındaki bütün uygulamanın ders kurallarına uygunluğu ayrıca doğrulanmalıdır.
+
+### Literatür taramasına yapay zekâ katkısı
+
+Bu oturumda literatür taramasına katkı sağlanmadı.
+
+`Literatur.md` dosyasında değişiklik yapılmadı. Yeni akademik kaynak veya DOI bilgisi eklenmedi.
+
+### Doğrulama ve açık sorunlar
+
+- Öğrencinin paylaştığı GitHub ekranında PR #5'in başarıyla birleştirildiği görülmüştür.
+- Değişikliklerin `ResistorBodyDetector.kt` ve `ResistorRoiExtractor.kt` dosyalarında toplandığı görülmüştür.
+- `ResistorBodyDetector.kt` içerisinde gövde genişliğine bağlı `%2` oranlı kenar kırpma yaklaşımının eklendiği GitHub ekranından anlaşılmaktadır.
+- Öğrencinin paylaştığı uygulama görüntüsünde K1-02 aşamasında eğik direnç için nesne sınırları bulunmuştur.
+- Aynı görüntünün K1-03 aşamasında direncin yalnızca bir bölümünün kaldığı gözlenmiştir.
+- Sonradan uygulanan sabit oranlı kırpmanın gerçek renk bantlarını da kaldırabileceği değerlendirilmiştir.
+- Sorunun ilk ROI kırpmasından mı, hizalama işleminden mi, yoksa son kırpma aşamasından mı kaynaklandığı kesinleştirilememiştir.
+- `ResistorAxisAligner.kt` kaynak kodu bu oturumda ayrıntılı olarak incelenmemiştir.
+- Bu kayıt hazırlanırken Android uygulaması bağımsız olarak derlenmemiş ve fiziksel cihaz testi gerçekleştirilmemiştir.
+- GitHub üzerindeki birleşme işlemi, 45° direnç hatasının çözüldüğünü kanıtlamamaktadır.
+- Açık kalan temel sorun, çapraz dirençlerde bütün renk bantlarını koruyacak ROI ve hizalama yapısının doğrulanmasıdır.
+
+### Öğrencinin dolduracağı bölüm
+
+**1. Yapay zekâ çıktısında neyi değiştirdik veya reddettik, neden?**
+
+Yapay zekânın ROI sınırlarını küçültmek için önerdiği kenar boşluğu ayarlarını uygulamamızın ihtiyaçlarına göre değerlendirdik. İlk denemelerde küçük oranlı değişikliklerin beklediğimiz kadar etkili olmadığını gördüğümüz için daha belirgin kırpma yöntemlerini ele aldık. Ancak yüksek kırpma oranlarının gerçek direnç bantlarını silebileceğini fark ederek bu yaklaşımın her görüntü için uygun olmadığını değerlendirdik.
+
+**2. Hangi kodu ve sonucu kendimiz kontrol ettik?**
+
+Gerçek direnç tespitinde kullanılan `ResistorBodyDetector.kt` ve `ResistorRoiExtractor.kt` dosyalarındaki ROI işlemlerini incelemeyi esas aldık. Uygulamanın K1-02 ve K1-03 çıktılarında tespit edilen bölge ile son kırpılmış görüntü arasındaki farkları karşılaştırdık. Özellikle eğik dirençlerde gövdenin tamamı yerine yalnızca bir bölümünün kalması sorununu belirledik.
+
+**3. Önerilen kaynaklardan hangilerini kendimiz okuyup doğruladık?**
+
+Bu oturumda yeni bir akademik makale veya literatür kaynağı önerilmedi. Çalışmalarımızı mevcut Kotlin kodları ve OpenCV tabanlı görüntü işleme yöntemleri üzerinden yürüttük. Kullanılan fonksiyonların davranışlarını teknik belgelerle ayrıca karşılaştırmanın yararlı olacağını değerlendirdik.
+
+**4. Yapay zekânın kaynak bilgisi veya yorumunda hangi düzeltmeleri yaptık?**
+
+Yapay zekânın ROI kırpma oranının artırılmasına yönelik önerilerinin bütün görüntülerde aynı sonucu vermeyebileceğini dikkate aldık. K1-02 aşamasında nesnenin bulunmasını, K1-03 aşamasında bütün bantların korunduğunun kanıtı olarak değerlendirmedik. Ayrıca 45° direnç sorununu kesin olarak çözdüğümüzü söylemek yerine sorunun devam ettiğini açıkça belirttik.
+
+**5. Bu oturumda ne öğrendik?**
+
+ROI boyutunun yalnızca nesnenin etrafındaki boşluğu azaltmak için değil, gerçek renk bantlarını korumak için de doğru ayarlanması gerektiğini öğrendik. Eğik dirençlerde geometrik hizalama ve kırpma sırasının son görüntü üzerinde önemli etkiler oluşturabileceğini gördük. Ayrıca bir görüntü işleme hatasını çözebilmek için nesne tespiti, ilk ROI, hizalama ve son kırpma aşamalarını ayrı ayrı değerlendirmemiz gerektiğini öğrendik.
+
+**6. Kaydı kontrol eden öğrenciler:**
+
+
