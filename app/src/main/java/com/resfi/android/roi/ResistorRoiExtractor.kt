@@ -24,6 +24,11 @@ class ResistorRoiExtractor : RoiExtractor {
 
     companion object {
         private const val TAG = "ResFiROI"
+
+        // Her iki kenardan uygulanacak kirpma orani.
+        // 0.15 = soldan %15, sagdan %15
+        // 0.20 = soldan %20, sagdan %20
+        private const val SIDE_CROP_RATIO = 0.15
     }
 
     override fun extract(
@@ -41,7 +46,7 @@ class ResistorRoiExtractor : RoiExtractor {
             )
         }
 
-        // 1. Gercek direnç govdesini ara.
+        // 1. Gercek direnc govdesini ara.
         val primary = runCatching {
             bodyDetector.detect(bitmap)
         }.onFailure {
@@ -85,6 +90,7 @@ class ResistorRoiExtractor : RoiExtractor {
             }.getOrNull()
 
             if (fallback == null) {
+
                 Log.w(
                     TAG,
                     "NO_OBJECT: no valid resistor ROI"
@@ -102,11 +108,13 @@ class ResistorRoiExtractor : RoiExtractor {
 
         // 3. Guvenli ROI koordinatlari.
         val left = selected.left.coerceIn(
-            0, bitmap.width - 1
+            0,
+            bitmap.width - 1
         )
 
         val top = selected.top.coerceIn(
-            0, bitmap.height - 1
+            0,
+            bitmap.height - 1
         )
 
         val right = selected.right.coerceIn(
@@ -133,7 +141,7 @@ class ResistorRoiExtractor : RoiExtractor {
             )
         }
 
-        // 4. Goruntuyu kirp.
+        // 4. Ilk ROI kirpma.
         val cropped = Bitmap.createBitmap(
             bitmap,
             left,
@@ -166,40 +174,93 @@ class ResistorRoiExtractor : RoiExtractor {
         }.getOrNull()
 
         if (aligned == null) {
+
             Log.w(
                 TAG,
                 "ALIGNMENT_FAILED: " +
                         "ROI found but alignment failed"
             )
 
-            // Mevcut RejectReason sozlesmesinde
-            // ayri hizalama hatasi olmadigi icin
-            // NO_OBJECT ile geriye donuyoruz.
             return RoiOutcome.Rejected(
                 RejectReason.NO_OBJECT
             )
         }
 
-        // 6. K2'ye hizalanmis ROI ver.
+        // =========================================
+        // 6. YENI: HIZALAMA SONRASI YATAY KIRPMA
+        // =========================================
+
+        val alignedBitmap = aligned.bitmap
+
+        // Sol ve sag kenardan %15 kirp.
+        val cropPixels = if (alignedBitmap.width >= 40) {
+            (alignedBitmap.width * SIDE_CROP_RATIO)
+                .toInt()
+                .coerceAtMost(
+                    (alignedBitmap.width - 20) / 2
+                )
+        } else {
+            0
+        }
+
+        val finalWidth =
+            alignedBitmap.width - 2 * cropPixels
+
+        // Ust ve alt kenarlara dokunmuyoruz.
+        val finalBitmap = if (cropPixels > 0) {
+
+            Bitmap.createBitmap(
+                alignedBitmap,
+                cropPixels,
+                0,
+                finalWidth,
+                alignedBitmap.height
+            )
+
+        } else {
+            alignedBitmap
+        }
+
+        Log.d(
+            TAG,
+            "POST_ALIGNMENT_CROP: " +
+                    "ratio=$SIDE_CROP_RATIO, " +
+                    "leftCrop=$cropPixels, " +
+                    "rightCrop=$cropPixels, " +
+                    "original=${alignedBitmap.width}x" +
+                    "${alignedBitmap.height}, " +
+                    "final=${finalBitmap.width}x" +
+                    "${finalBitmap.height}"
+        )
+
+        // =========================================
+        // 7. K2 ICIN SON ROI
+        // =========================================
+
         Log.d(
             TAG,
             "Normalized ROI=" +
-                    "${aligned.bitmap.width}x" +
-                    "${aligned.bitmap.height}, " +
+                    "${finalBitmap.width}x" +
+                    "${finalBitmap.height}, " +
                     "angle=${aligned.angleDegrees}"
         )
 
         return RoiOutcome.Found(
             NormalizedRoi(
-                bitmap = aligned.bitmap,
+                bitmap = finalBitmap,
+
+                // Bunlar orijinal fotoğraftaki
+                // ilk tespit koordinatlaridir.
                 sourceBounds = Rect(
                     left,
                     top,
                     right,
                     bottom
                 ),
+
                 rotationDegrees =
                     aligned.angleDegrees.toFloat(),
+
                 frameId = frame.frameId
             )
         )
@@ -208,9 +269,6 @@ class ResistorRoiExtractor : RoiExtractor {
     /**
      * Capraz direncin axis-aligned ROI kutusu
      * kareye yakin olabilir.
-     *
-     * Eski aspectRatio >= 1.35 kontrolunu
-     * bu nedenle kullanmiyoruz.
      */
     private fun isValidPrimary(
         rect: Rect,
@@ -245,11 +303,7 @@ class ResistorRoiExtractor : RoiExtractor {
     }
 
     /**
-     * Eski kart tespitini konservatif
-     * yedek olarak koruyoruz.
-     *
-     * Donen kose sirasi garanti edilmedigi
-     * icin merkezi aciya gore siraliyoruz.
+     * Kart tespitini yedek olarak koru.
      */
     private fun detectFallback(
         bitmap: Bitmap
@@ -277,6 +331,7 @@ class ResistorRoiExtractor : RoiExtractor {
         }
 
         val lengths = (0..3).map { i ->
+
             val a: Point = ordered[i]
             val b: Point = ordered[(i + 1) % 4]
 
