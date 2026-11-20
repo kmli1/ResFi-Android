@@ -48,8 +48,6 @@ Bu dosyadaki oturum kayıtları yapay zekâ yardımıyla hazırlanır. Her kayı
   - 875eec0 — fix(ci): configure Android API 37.0
   - 7117677 — Merge branch 'main' into feat/k1-roi
 
-**Tarih notu:** Commitler 17 Kasım 2026 tarihinde oluşturulmuştur. PR birleşmesi yaklaşık 18 Kasım 2026 tarihinde gerçekleşmiştir. Bu yapay zekâ katkı kaydı 20 Kasım 2026 tarihinde geriye dönük hazırlanmıştır.
-
 ### Yapay zekâ katkısı
 
 | İş | Katkı türü | İlgili dosya veya fonksiyon | Uygulama durumu |
