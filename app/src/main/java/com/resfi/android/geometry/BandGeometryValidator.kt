@@ -1,6 +1,7 @@
 package com.resfi.android.geometry
 
 import com.resfi.android.contracts.BandObservation
+import com.resfi.android.contracts.BandSource
 import com.resfi.android.contracts.NormalizedRoi
 import com.resfi.android.contracts.RejectReason
 import com.resfi.android.contracts.ResistorColor
@@ -30,6 +31,13 @@ class BandGeometryValidator(
     fun validate(roi: NormalizedRoi, rawBands: List<BandObservation>): GeometryOutcome {
         val roiWidth = roi.bitmap.width.toDouble()
         if (roiWidth <= 0.0 || rawBands.isEmpty()) {
+            return GeometryOutcome.Invalid(RejectReason.BAND_COUNT)
+        }
+
+        // Surface-verified stripes include narrow physical bands. Filtering a fifth
+        // stripe by the projection width rule could turn it into a different code.
+        val physical = rawBands.any { it.source == BandSource.PHYSICAL_SURFACE }
+        if (physical && (rawBands.size != 4 || rawBands.any { it.source != BandSource.PHYSICAL_SURFACE })) {
             return GeometryOutcome.Invalid(RejectReason.BAND_COUNT)
         }
 
@@ -68,7 +76,10 @@ class BandGeometryValidator(
         }
 
         // 3. Kesin 4 bant kuralı (eksik bandı tamamlama yok)
-        if (filtered.size != 4) {
+        if (filtered.size != 4 || (physical && sorted.zipWithNext().any { (a, b) ->
+                a.xEndExclusive > b.xStart
+            })
+        ) {
             return GeometryOutcome.Invalid(RejectReason.BAND_COUNT)
         }
 

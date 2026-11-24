@@ -31,11 +31,163 @@ class ColorClassifier(
     /**
      * Verilen ortalama BGR değerlerini (0.0..255.0 aralığında) seçili klasik yöntemle sınıflandırır.
      */
-    fun classifyBgr(b: Double, g: Double, r: Double): ColorMatchResult {
-        return when (method) {
+    // Geriye donuk uyum: K2'nin eski cagirilari degismeden derlenir.
+    fun classifyBgr(b: Double, g: Double, r: Double): ColorMatchResult =
+        classifyBandBgr(b, g, r)
+
+    /**
+     * Yeni bant-destekli giris. Renk, arka plan ve yerel doku K2'de olculur.
+     * context yoksa eski classifyBgr gibi tek renk orneginden karar verir.
+     * textureStdDev: bant alanindaki BGR kanal std sapmalarinin ortalamasi.
+     */
+    fun classifyBandBgr(
+        b: Double,
+        g: Double,
+        r: Double,
+        substrateBgr: DoubleArray? = null,
+        textureStdDev: Double = 0.0
+    ): ColorMatchResult {
+        val initial = when (method) {
             ColorMethod.HSV_RULE_BASED -> classifyWithHsv(b, g, r)
             ColorMethod.LAB_DISTANCE_BASED -> classifyWithLab(b, g, r)
         }
+        return resolveAmbiguousColors(
+            initial, b, g, r, substrateBgr, textureStdDev
+        )
+    }
+
+    /**
+     * Fotograf kaynakli karisikliklara yonelik, egitimsiz ek kanit kurallari.
+     * Kesin kanit yoksa aday listesi KORUNUR; kullanici secimi acik kalir.
+     *
+     * Tek renk orneginden metali tanimak guvenilir degildir. Bu nedenle
+     * gumus icin K2'nin doku ve govde zemin olcumu gerekir.
+     */
+    private fun resolveAmbiguousColors(
+        initial: ColorMatchResult,
+        b: Double,
+        g: Double,
+        r: Double,
+        substrateBgr: DoubleArray?,
+        textureStdDev: Double
+    ): ColorMatchResult {
+        val hsv = bgrToOpenCvHsv(b, g, r)
+        val lab = bgrToOpenCvLab(b, g, r)
+        val h = hsv[0]
+        val s = hsv[1]
+        val v = hsv[2]
+        val l = lab[0]
+        val bgV = substrateBgr
+            ?.takeIf { it.size >= 3 }
+            ?.take(3)?.maxOrNull()
+        val bgDrop = if (bgV == null) 0.0 else bgV - v
+        val substrateLab = substrateBgr
+            ?.takeIf { it.size >= 3 }
+            ?.let { bgrToOpenCvLab(it[0], it[1], it[2]) }
+        // Dalgali zemin olmayan bir bandi zorla renk saymayalim.
+        val substrateDiff = substrateLab?.let {
+            val dl = (lab[0] - it[0]) * 0.65
+            val da = lab[1] - it[1]
+            val db = lab[2] - it[2]
+            sqrt(dl * dl + da * da + db * db)
+        } ?: Double.POSITIVE_INFINITY
+        if (substrateDiff < 9.0) {
+            return ColorMatchResult(emptySet(), 0.0)
+        }
+
+        fun choose(c: ResistorColor, minScore: Double = 0.82): ColorMatchResult =
+            ColorMatchResult(setOf(c), max(initial.ruleScore, minScore))
+
+        // Cok koyu siyah hafif sicak/isik renk kaymasiyla doygun gorunur.
+        // HSV'de s dusuk olsun sarti bu nedenle guvenilir degildir.
+        if (v <= 45.0 || (v <= 65.0 && (s <= 120.0 || bgDrop >= 100.0))) {
+            return choose(ResistorColor.BLACK, 0.90)
+        }
+
+        val warm = setOf(ResistorColor.BROWN, ResistorColor.RED, ResistorColor.ORANGE)
+        val warmConflict = initial.candidates.size != 1 &&
+                initial.candidates.any { it in warm || it == ResistorColor.GOLD } &&
+                initial.candidates.all { it in warm || it == ResistorColor.GOLD }
+
+        // Kahverengi: dusuk/orta parlaklik, 5-23 arasi hue, az-orta doygunluk.
+        // Turuncu ise genelde daha doygundur, kirmizi hue~0'dir.
+        val brownHue = h in 5.0..23.0
+        val brownLight = v in 48.0..178.0 && l <= 182.0
+        val brownSat = s in 40.0..205.0
+        val brownContrast = bgV == null || bgDrop >= 25.0
+        if (brownHue && brownLight && brownSat && brownContrast &&
+            (ResistorColor.BROWN in initial.candidates || warmConflict)
+        ) {
+            return choose(ResistorColor.BROWN)
+        }
+
+        // Metalik altin bazi fotolarda koyu ve doygun olabilir.
+        // Bu halde kahverenginin daha dusuk sat sinirini asar.
+        if (h in 18.0..31.0 && s >= 208.0 && v in 95.0..210.0 &&
+            (ResistorColor.GOLD in initial.candidates ||
+                    initial.candidates == setOf(ResistorColor.BROWN)) &&
+            bgDrop >= 20.0
+        ) return choose(ResistorColor.GOLD, 0.78)
+
+        // RED ve ORANGE birbirine yakinsa renk tonu + doygunluk birlikte istenir.
+        val redDist = min(abs(h), abs(180.0 - h))
+        if (warmConflict && redDist <= 5.0 && s >= 110.0) {
+            return choose(ResistorColor.RED)
+        }
+        if (warmConflict && h in 10.0..20.0 && s >= 180.0 && v >= 130.0) {
+            return choose(ResistorColor.ORANGE)
+        }
+
+        val yellowGold = setOf(ResistorColor.YELLOW, ResistorColor.GOLD)
+        if (initial.candidates == yellowGold) {
+            // Metalik dokusu gucluyse, yalniz parlak oldugu icin sari demeyelim.
+            if (h in 16.0..32.0 && textureStdDev >= 24.0 &&
+                bgDrop >= 18.0) {
+                return choose(ResistorColor.GOLD, 0.78)
+            }
+            if (h in 21.0..36.0 && s >= 165.0 && v >= 195.0 &&
+                textureStdDev < 16.0) {
+                return choose(ResistorColor.YELLOW)
+            }
+            if (h in 16.0..32.0 && v <= 180.0 && s <= 190.0) {
+                return choose(ResistorColor.GOLD)
+            }
+        }
+
+        val blueViolet = setOf(ResistorColor.BLUE, ResistorColor.VIOLET)
+        if (initial.candidates == blueViolet && s >= 85.0) {
+            if (h in 90.0..122.0) return choose(ResistorColor.BLUE)
+            if (h in 139.0..164.0) return choose(ResistorColor.VIOLET)
+        }
+
+        // Metalik gumus: akromatik bant, etrafina gore ayrisik, kendi icinde
+        // parlaklik/doku degiskenligi yuksek. Beyaz ve griyi HER ZAMAN
+        // gumuse cevirme; zemin ve doku yoksa karari kullaniciya birak.
+        val neutral = s <= 75.0
+        val visible = v in 105.0..248.0
+        val separated = substrateLab != null &&
+                substrateDiff >= 22.0
+        val silverFamily = initial.candidates.isEmpty() ||
+                initial.candidates.any {
+                    it == ResistorColor.WHITE ||
+                            it == ResistorColor.GRAY ||
+                            it == ResistorColor.SILVER
+                }
+        if (silverFamily && neutral && visible && separated &&
+            textureStdDev >= 20.0
+        ) {
+            return choose(ResistorColor.SILVER, 0.78)
+        }
+        if (initial.candidates == setOf(ResistorColor.SILVER) &&
+            neutral && visible && separated && textureStdDev < 12.0
+        ) {
+            return ColorMatchResult(
+                setOf(ResistorColor.GRAY, ResistorColor.SILVER),
+                initial.ruleScore
+            )
+        }
+
+        return initial
     }
 
     /**
@@ -54,9 +206,9 @@ class ColorClassifier(
         val scores = mutableMapOf<ResistorColor, Double>()
 
         // Akromatik renkler
-        if (v < 48.0 && s < 72.0) {
+        if (v < 52.0 || (v < 80.0 && s < 90.0)) {
             scores[ResistorColor.BLACK] =
-                (1.0 - v / 58.0).coerceIn(0.35, 1.0)
+                (1.0 - v / 100.0).coerceIn(0.55, 1.0)
         }
 
         if (s < 45.0) {
@@ -92,16 +244,14 @@ class ColorClassifier(
                         .coerceIn(0.3, 1.0)
             }
 
-            if (h in 4.0..20.0 && v < 145.0) {
-
-                val score =
-                    (1.0 - abs(h - 11.0) / 10.0) *
-                            (1.0 - v / 175.0)
-
-                if (score > 0.25) {
-                    scores[ResistorColor.BROWN] =
-                        score.coerceIn(0.3, 0.95)
-                }
+            if (h in 5.0..23.0 && v < 180.0 && s <= 205.0) {
+                // Kahverengi, orta koyulukta turuncu ile ortusebilir.
+                // Once BROWN adayinin puanini koru; belirsizlik halinde
+                // sonraki kural veya kullanici secimi karari verir.
+                val hueFit = (1.0 - abs(h - 13.0) / 15.0).coerceIn(0.0, 1.0)
+                val darkness = ((170.0 - v) / 170.0).coerceIn(0.0, 1.0)
+                scores[ResistorColor.BROWN] =
+                    (0.52 + 0.20 * hueFit + 0.12 * darkness).coerceIn(0.0, 0.90)
             }
 
             if (h in 8.0..20.0 && v >= 100.0) {
@@ -113,7 +263,7 @@ class ColorClassifier(
             // Altin: dusuk isikta tamamen kaybolmasin.
             if (
                 h in 16.0..30.0 &&
-                s in 38.0..215.0 &&
+                s in 38.0..245.0 &&
                 v >= 48.0
             ) {
 

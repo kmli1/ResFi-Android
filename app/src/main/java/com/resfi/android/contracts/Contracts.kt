@@ -10,6 +10,7 @@ enum class ResistorColor {
 }
 
 enum class InputMode { CARD, RESISTOR }
+enum class BandSource { PROJECTION, PHYSICAL_SURFACE }
 enum class ReadDirection { LEFT_TO_RIGHT, RIGHT_TO_LEFT }
 enum class RejectReason {
     NO_OBJECT, MULTIPLE_OBJECTS, BLUR, UNDEREXPOSED, GLARE,
@@ -51,7 +52,8 @@ data class BandObservation(
     val xStart: Int,
     val xEndExclusive: Int,
     val colorCandidates: Set<ResistorColor>,
-    val ruleScore: Double
+    val ruleScore: Double,
+    val source: BandSource = BandSource.PROJECTION
 ) {
     init {
         require(candidateId.isNotBlank())

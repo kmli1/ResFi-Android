@@ -429,3 +429,54 @@ ROI boyutunun yalnızca nesnenin etrafındaki boşluğu azaltmak için değil, g
 **6. Kaydı kontrol eden öğrenciler:**
 
 
+## Oturum 7 — 24 Kasım 2026
+
+### Oturum bilgileri
+
+- Katılan öğrenci veya öğrenciler:
+- Kullanılan araç ve biliniyorsa model: OpenAI Codex, Android Studio IDE araçları ve web araştırma aracı.
+- Çalışmanın amacı: ResFi Android’in proje belgelerini güncellemek, kart ve fiziksel direnç modlarının çalışma akışını açıklamak ve kullanılan yöntemleri akademik kaynaklarla ilişkilendirmek.
+- İlgili uygulama commit’i veya pull request: [öğrenci sonradan ekleyecek]
+
+### Yapay zekâ katkısı
+
+| İş | Katkı türü | İlgili dosya veya fonksiyon | Uygulama durumu |
+|---|---|---|---|
+| Proje yapısının ve K1–K3 analiz akışının belgelenmesi | Dokümantasyon | Kök ve modül `README.md` dosyaları | Dosyalara uygulandı. 39 Mermaid şeması ve 204 depo içi bağlantı doğrulandı. |
+| Kart ve fiziksel direnç yöntemlerinin, veri planının ve başarı ölçütlerinin raporlanması | Dokümantasyon, sonuç yorumlama | `Rapor.md` | Dosyaya uygulandı. 17 depo içi bağlantı kontrol edildi. Gerçek fotoğraf sonuçları ölçüm bekliyor olarak işaretlendi. |
+| Akademik yayınların ve teknik kaynakların karşılaştırılması | Literatür desteği | `Literatur.md` | Dosyaya uygulandı. 7 akademik yayın, 2 standart ve 2 teknik doküman eklendi. |
+| Mevcut Gradle görevleriyle projenin doğrulanması | Sonuç yorumlama | `:app:assembleDebug`, `:app:testDebugUnitTest` | Test edildi. Debug derlemesi başarılı oldu. Birim test koşumunda 25 test geçti. |
+
+### Yöntem ve ders kapsamına uygunluk
+
+- Kart modunda HSV yüzey maskeleri, Canny kenar tespiti, dış konturlar ve perspektif düzeltmesi belgelendi. Perspektif düzeltmesi, eğik çekilen karttaki bantların sütun profiliyle incelenmesini sağlar.
+- Fiziksel direnç modunda Otsu eşikleme, kontur tabanlı eksen hizalama ve gövdenin farklı yüksekliklerinden bant örnekleme açıklandı. Birden çok yükseklikten alınan yerel yüzey kanıtı, bantları gölge ve yansımadan ayırmaya yardımcı olur.
+- HSV eşikleri ve ağırlıklı CIE Lab uzaklığı karşılaştırıldı. Belirsiz renklerin aday kümesi olarak taşınması ve yön kararının K3’te verilmesi açıklandı.
+- Yapılan çalışma dokümantasyonla sınırlıydı. Literatürdeki k-means ve etiketli örnek kullanan yöntemler karşılaştırma amacıyla aktarıldı. Uygulamaya bu yöntemlerin eklenmesi önerilmedi.
+
+### Literatür taramasına yapay zekâ katkısı
+
+| Kaynak veya arama konusu | Yapay zekânın yaptığı işlem | Erişim ve doğrulama durumu | Literatur.md dosyasına katkı |
+|---|---|---|---|
+| Otsu, Canny ve Suzuki–Abe | Eşikleme, kenar tespiti ve kontur çıkarma yöntemlerini karşılaştırdı ve K1’deki kullanım yerleriyle eşleştirdi. | Tam metin okundu. Yazar, yayın, yıl ve DOI bilgileri kontrol edildi. | Dosyaya eklendi. |
+| Smith’in HSV dönüşümü ve OpenCV renk dönüşümleri | HSV bileşenlerini ve sayısal ölçekleri ResFi’nin renk sınıflandırıcısıyla ilişkilendirdi. | Smith’in yazar nüshasında tam metin okundu. OpenCV’nin açık teknik dokümanı incelendi. Künye ve bağlantılar kontrol edildi. | Dosyaya eklendi. |
+| Șerban–Hobincu, Shikama–Sugihara ve Chen–Wang | Direnç gövdesi ve bant tespiti, parlama azaltma ve kontrollü aydınlatma deneylerini karşılaştırdı. | Tam metin okundu. Yayın künyeleri ve aktarılan bulgular kontrol edildi. Șerban–Hobincu’nun yayıncı PDF’sinde DOI belirtilmiyor. | Dosyaya eklendi. |
+| ISO/CIE 11664-4, IEC 60062 ve OpenCV geometrik dönüşümleri | Lab renk uzayının kapsamını, dört bantlı direnç kodunun rollerini ve geometrik dönüşüm çağrılarını belgeledi. | Standartların kurum sayfalarındaki açık kapsam özetleri okundu. OpenCV teknik dokümanı incelendi. Standart numaraları, baskılar ve bağlantılar kontrol edildi. | Dosyaya eklendi. |
+
+### Doğrulama ve açık sorunlar
+
+- `:app:assembleDebug` ve `:app:testDebugUnitTest` başarıyla tamamlandı. README doğrulaması sırasında 25 JVM birim testi geçti.
+- 39 README akış şeması Mermaid ayrıştırıcısıyla kontrol edildi. README, rapor ve literatür belgesindeki depo içi bağlantılar doğrulandı.
+- Android cihaz testleri ve MediaStore fotoğraf tekrar testleri bu dokümantasyon çalışmasında çalıştırılmadı. Kart final veri seti ve etiketli fiziksel direnç görüntüleri için gerçek fotoğraf doğruluğu hesaplanmadı. Sentetik test beklentileri ve kullanıcı gözlemleri raporda ayrı gösterildi.
+- Android kaynak derlemesi nedeniyle `res/xml` için düşünülen ayrı README yerine XML açıklaması ve akış şeması `res/README.md` içinde verildi.
+- Kaynak incelemesinde `GeometryConfig.minGapRatio` alanının geometri doğrulayıcısında okunmadığı ve alternatif kart normalleştiricisindeki `insetRatio = 0.15` değeriyle yanındaki yüzde yorumunun uyuşmadığı belgelendi.
+- Șerban–Hobincu çalışmasındaki bant tespit yüzdesi yayımlanan ham sayımla uyuşmadığı için literatür belgesinde 49/55 ham sayımı ve tutarsızlık ayrı kaydedildi. Öğrencilerin kişisel kaynak okuma ve doğrulama kayıtları açık bırakıldı.
+
+### Öğrencinin dolduracağı bölüm
+
+- Yapay zekâ çıktısında neyi değiştirdik veya reddettik, neden?
+- Hangi kodu ve sonucu kendimiz kontrol ettik?
+- Önerilen kaynaklardan hangilerini kendimiz okuyup doğruladık?
+- Yapay zekânın kaynak bilgisi veya yorumunda hangi düzeltmeleri yaptık?
+- Bu oturumda ne öğrendik?
+- Kaydı kontrol eden öğrenciler:

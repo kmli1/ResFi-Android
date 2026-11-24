@@ -25,10 +25,8 @@ class ResistorRoiExtractor : RoiExtractor {
     companion object {
         private const val TAG = "ResFiROI"
 
-        // Her iki kenardan uygulanacak kirpma orani.
-        // 0.15 = soldan %15, sagdan %15
-        // 0.20 = soldan %20, sagdan %20
         private const val SIDE_CROP_RATIO = 0.15
+        private const val SIDE_MARGIN_PX = 4
     }
 
     override fun extract(
@@ -57,6 +55,7 @@ class ResistorRoiExtractor : RoiExtractor {
             )
         }.getOrNull()
 
+        // Birincil gövde kutusunu boyut ve alan kurallarına göre denetle.
         val validPrimary = primary?.takeIf {
             isValidPrimary(it, bitmap)
         }
@@ -107,39 +106,40 @@ class ResistorRoiExtractor : RoiExtractor {
         }
 
         // 3. Guvenli ROI koordinatlari.
-        val left = selected.left.coerceIn(
-            0,
-            bitmap.width - 1
+
+        // 3. Gercek direnc icin guvenli ROI.
+        // Egik govdenin erken kirpilmasini azaltir.
+        // Sadece RESISTOR modunda calisir.
+
+        // Eğik gövdenin uçları ilk kırpmada kalabilsin diye kaynak kutusunu genişlet.
+        val padX = maxOf(
+            (selected.width() * 0.60).toInt(),
+            (bitmap.width * 0.03).toInt()
         )
 
-        val top = selected.top.coerceIn(
-            0,
-            bitmap.height - 1
+        val padY = maxOf(
+            (selected.height() * 0.60).toInt(),
+            (bitmap.height * 0.03).toInt()
         )
 
-        val right = selected.right.coerceIn(
-            left + 1,
-            bitmap.width
+        val left = (selected.left - padX)
+            .coerceIn(0, bitmap.width - 1)
+
+        val top = (selected.top - padY)
+            .coerceIn(0, bitmap.height - 1)
+
+        val right = (selected.right + padX)
+            .coerceIn(left + 1, bitmap.width)
+
+        val bottom = (selected.bottom + padY)
+            .coerceIn(top + 1, bitmap.height)
+
+        Log.d(
+            TAG,
+            "RESISTOR_ROI_EXPANDED " +
+                    "original=$selected, " +
+                    "expanded=[$left,$top,$right,$bottom]"
         )
-
-        val bottom = selected.bottom.coerceIn(
-            top + 1,
-            bitmap.height
-        )
-
-        if (
-            right - left < 12 ||
-            bottom - top < 12
-        ) {
-            Log.w(
-                TAG,
-                "NO_OBJECT: ROI too small"
-            )
-
-            return RoiOutcome.Rejected(
-                RejectReason.NO_OBJECT
-            )
-        }
 
         // 4. Ilk ROI kirpma.
         val cropped = Bitmap.createBitmap(
@@ -192,41 +192,29 @@ class ResistorRoiExtractor : RoiExtractor {
 
         val alignedBitmap = aligned.bitmap
 
-        // Sol ve sag kenardan %15 kirp.
-        val cropPixels = if (alignedBitmap.width >= 40) {
-            (alignedBitmap.width * SIDE_CROP_RATIO)
-                .toInt()
-                .coerceAtMost(
-                    (alignedBitmap.width - 20) / 2
-                )
-        } else {
-            0
-        }
-
-        val finalWidth =
-            alignedBitmap.width - 2 * cropPixels
-
-        // Ust ve alt kenarlara dokunmuyoruz.
-        val finalBitmap = if (cropPixels > 0) {
-
-            Bitmap.createBitmap(
-                alignedBitmap,
-                cropPixels,
-                0,
-                finalWidth,
-                alignedBitmap.height
-            )
-
-        } else {
-            alignedBitmap
-        }
+        // The aligned contour can already span the cropped bitmap. Cap the
+        // optional side trim at the measured subject bounds in aligned coordinates.
+        // İstenen yan kırpmayı hesapla. Aşağıdaki sınırlar ölçülen öznenin çevresindeki payı korur.
+        val requestedTrim = if (alignedBitmap.width >= 40) {
+            (alignedBitmap.width * SIDE_CROP_RATIO).toInt().coerceAtMost((alignedBitmap.width - 20) / 2)
+        } else 0
+        val leftTrim = minOf(requestedTrim, (aligned.subjectColumns.first - SIDE_MARGIN_PX).coerceAtLeast(0))
+        val rightTrim = minOf(
+            requestedTrim,
+            (alignedBitmap.width - 1 - aligned.subjectColumns.last - SIDE_MARGIN_PX).coerceAtLeast(0)
+        )
+        val finalWidth = alignedBitmap.width - leftTrim - rightTrim
+        val finalBitmap = if (leftTrim > 0 || rightTrim > 0) {
+            Bitmap.createBitmap(alignedBitmap, leftTrim, 0, finalWidth, alignedBitmap.height)
+        } else alignedBitmap
 
         Log.d(
             TAG,
             "POST_ALIGNMENT_CROP: " +
                     "ratio=$SIDE_CROP_RATIO, " +
-                    "leftCrop=$cropPixels, " +
-                    "rightCrop=$cropPixels, " +
+                    "subject=${aligned.subjectColumns}, " +
+                    "leftCrop=$leftTrim, " +
+                    "rightCrop=$rightTrim, " +
                     "original=${alignedBitmap.width}x" +
                     "${alignedBitmap.height}, " +
                     "final=${finalBitmap.width}x" +

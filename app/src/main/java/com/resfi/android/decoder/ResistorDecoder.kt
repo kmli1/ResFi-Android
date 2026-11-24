@@ -4,10 +4,9 @@ import com.resfi.android.contracts.ReadDirection
 import com.resfi.android.contracts.ReadResult
 import com.resfi.android.contracts.RejectReason
 import com.resfi.android.contracts.ResistorColor
-import kotlin.math.pow
 
+/** Rule-based decoder for four-band resistor codes (no learned model). */
 class ResistorDecoder {
-
     private val digitMap = mapOf(
         ResistorColor.BLACK to 0,
         ResistorColor.BROWN to 1,
@@ -67,7 +66,6 @@ class ResistorDecoder {
             forward is ReadResult.Accepted && reverse !is ReadResult.Accepted -> forward
             reverse is ReadResult.Accepted && forward !is ReadResult.Accepted -> reverse
             forward is ReadResult.Accepted && reverse is ReadResult.Accepted -> {
-                // İki yön de elektriksel olarak geçerliyse tolerans bandının ayrıklık boşluğuna bak
                 val diff = rightGapRatio - leftGapRatio
                 when {
                     diff > gapAsymmetryThreshold -> forward
@@ -76,7 +74,6 @@ class ResistorDecoder {
                 }
             }
             else -> {
-                // İki yön de reddedildiyse anlamlı ret kodunu koru
                 val fReason = (forward as ReadResult.Rejected).reason
                 val rReason = (reverse as ReadResult.Rejected).reason
                 if (fReason == RejectReason.UNSUPPORTED_CODE || rReason == RejectReason.UNSUPPORTED_CODE) {
@@ -88,6 +85,26 @@ class ResistorDecoder {
         }
     }
 
+    internal fun decodePhysical(
+        colorsLeftToRight: List<ResistorColor>,
+        spacingDirection: ReadDirection?
+    ): ReadResult {
+        val forward = evaluateSingleDirection(colorsLeftToRight, ReadDirection.LEFT_TO_RIGHT)
+        val reverse = evaluateSingleDirection(colorsLeftToRight.asReversed(), ReadDirection.RIGHT_TO_LEFT)
+        val viable = listOf(ReadDirection.LEFT_TO_RIGHT to forward, ReadDirection.RIGHT_TO_LEFT to reverse)
+            .filter { (_, result) ->
+                result is ReadResult.Accepted ||
+                        (result is ReadResult.Rejected && result.reason == RejectReason.UNSUPPORTED_CODE)
+            }
+
+        if (viable.isEmpty()) return forward
+        if (spacingDirection != null) {
+            return viable.firstOrNull { it.first == spacingDirection }?.second
+                ?: ReadResult.Rejected(RejectReason.DIRECTION_AMBIGUOUS)
+        }
+        return viable.singleOrNull()?.second ?: ReadResult.Rejected(RejectReason.DIRECTION_AMBIGUOUS)
+    }
+
     fun evaluateSingleDirection(
         orderedColors: List<ResistorColor>,
         direction: ReadDirection
@@ -96,9 +113,19 @@ class ResistorDecoder {
             return ReadResult.Rejected(RejectReason.BAND_COUNT)
         }
 
-        val d1 = digitMap[orderedColors[0]] ?: return ReadResult.Rejected(RejectReason.INVALID_CODE)
-        val d2 = digitMap[orderedColors[1]] ?: return ReadResult.Rejected(RejectReason.INVALID_CODE)
-        val mult = multiplierMap[orderedColors[2]] ?: return ReadResult.Rejected(RejectReason.INVALID_CODE)
+        val d1 = digitMap[orderedColors[0]]
+            ?: return ReadResult.Rejected(RejectReason.INVALID_CODE)
+
+        // Four-band resistor codes use a nonzero first significant digit.
+        // Reject BLACK-BLACK-RED-GOLD instead of showing a misleading 0 Ohm result.
+        if (d1 == 0) {
+            return ReadResult.Rejected(RejectReason.INVALID_CODE)
+        }
+
+        val d2 = digitMap[orderedColors[1]]
+            ?: return ReadResult.Rejected(RejectReason.INVALID_CODE)
+        val mult = multiplierMap[orderedColors[2]]
+            ?: return ReadResult.Rejected(RejectReason.INVALID_CODE)
 
         val tolColor = orderedColors[3]
         val tolerance = supportedToleranceMap[tolColor]
@@ -109,6 +136,10 @@ class ResistorDecoder {
             }
 
         val ohm = (10 * d1 + d2) * mult
+        if (!ohm.isFinite() || ohm <= 0.0) {
+            return ReadResult.Rejected(RejectReason.INVALID_CODE)
+        }
+
         return ReadResult.Accepted(
             orderedColors = orderedColors,
             direction = direction,

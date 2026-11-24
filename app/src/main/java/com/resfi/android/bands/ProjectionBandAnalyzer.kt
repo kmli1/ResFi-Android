@@ -11,6 +11,7 @@ import com.resfi.android.contracts.ResistorColor
 import org.opencv.android.Utils
 import org.opencv.core.Core
 import org.opencv.core.Mat
+import org.opencv.core.MatOfDouble
 import org.opencv.core.Size
 import org.opencv.imgproc.Imgproc
 import kotlin.math.max
@@ -211,6 +212,15 @@ class ProjectionBandAnalyzer(
                         "threshold=$threshold raw=$rawIntervals kept=$intervals"
             )
 
+            // Govde baz rengini gercek (parlaklik duzeltilmemis) BGR'de
+            // bant disi sutunlardan medyan olarak tahmin et.
+            val substrateBgr = estimateSubstrateBgr(
+                centerOriginal, colLab, substrateLab, intervals, bodySpan
+            )
+            val normalizedSubstrateBgr = substrateBgr?.let { bg ->
+                DoubleArray(3) { k -> (bg[k] * gain).coerceIn(0.0, 255.0) }
+            }
+
             // 11. Her aday bant icin renk siniflandirmasi
             return intervals.mapIndexed { index, (from, until) ->
 
@@ -229,47 +239,42 @@ class ProjectionBandAnalyzer(
                     until - inset
                 )
 
-                // Orijinal goruntuden renk oku.
-                val originalRegion = centerOriginal.colRange(
-                    innerFrom,
-                    innerUntil
-                )
+                // Eski surum bant + krem zemin piksel ortalamasini aliyordu.
+                // Lab kontrasti en yuksek merkez sutunlarindan renk ornekle:
+                // boylece ince kahverengi ve siyah bantlar zemine karismaz.
+                val sampleColumns = (innerFrom until innerUntil)
+                    .sortedByDescending { x -> labDistance(colLab[x], substrateLab) }
+                    .take(max(2, ((innerUntil - innerFrom) * 0.60).toInt())
+                        .coerceAtMost(innerUntil - innerFrom))
 
-                // Aydinlatilmis goruntuden renk oku.
-                val normalizedRegion = centerNormalized.colRange(
-                    innerFrom,
-                    innerUntil
-                )
+                val originalBgr = meanSelectedColumns(centerOriginal, sampleColumns)
+                val normalizedBgrSample = meanSelectedColumns(centerNormalized, sampleColumns)
 
-                val originalMean = try {
-                    Core.mean(originalRegion)
+                // Metalik gumus/altinda parcali yansima ve doku bilgisi.
+                val textureRegion = centerOriginal.colRange(innerFrom, innerUntil)
+                val texture = try {
+                    regionColorStdDev(textureRegion)
                 } finally {
-                    originalRegion.release()
+                    textureRegion.release()
                 }
 
-                val normalizedMean = try {
-                    Core.mean(normalizedRegion)
-                } finally {
-                    normalizedRegion.release()
-                }
-
-                val originalMatch = colorClassifier.classifyBgr(
-                    originalMean.`val`[0],
-                    originalMean.`val`[1],
-                    originalMean.`val`[2]
+                val originalMatch = colorClassifier.classifyBandBgr(
+                    originalBgr[0], originalBgr[1], originalBgr[2],
+                    substrateBgr, texture
                 )
 
-                val normalizedMatch = colorClassifier.classifyBgr(
-                    normalizedMean.`val`[0],
-                    normalizedMean.`val`[1],
-                    normalizedMean.`val`[2]
+                val normalizedMatch = colorClassifier.classifyBandBgr(
+                    normalizedBgrSample[0],
+                    normalizedBgrSample[1],
+                    normalizedBgrSample[2],
+                    normalizedSubstrateBgr, texture
                 )
 
-                // Ham ve duzeltilmis renkleri karsilastir.
+                // Ham ve parlakligi duzeltilmis renkleri karsilastir.
                 val match = selectColorMatch(
                     originalMatch,
                     normalizedMatch,
-                    originalMean.`val`,
+                    originalBgr,
                     gain
                 )
 
@@ -310,6 +315,74 @@ class ProjectionBandAnalyzer(
             blurred.release()
             bgr.release()
             rgba.release()
+        }
+    }
+
+    /** BGR kanal ortalamasi, yalnizca banta ait en guclu sutunlardan. */
+    private fun meanSelectedColumns(mat: Mat, xs: List<Int>): DoubleArray {
+        if (xs.isEmpty()) return doubleArrayOf(0.0, 0.0, 0.0)
+        val sums = DoubleArray(3)
+        for (x in xs) {
+            val col = mat.col(x)
+            try {
+                val mean = Core.mean(col)
+                for (k in 0..2) sums[k] += mean.`val`[k]
+            } finally {
+                col.release()
+            }
+        }
+        return DoubleArray(3) { sums[it] / xs.size }
+    }
+
+    /**
+     * Govde arka planinin orijinal BGR medyani.
+     * Yalnizca tahmini zemin Lab renginde olan bant-disi kolonlar kullanilir.
+     */
+    private fun estimateSubstrateBgr(
+        originalCenter: Mat,
+        colLab: Array<DoubleArray>,
+        substrateLab: DoubleArray,
+        bands: List<Pair<Int, Int>>,
+        bodySpan: BodySpan?
+    ): DoubleArray? {
+        val width = colLab.size
+        val start = bodySpan?.start ?: (width * 0.05).toInt()
+        val end = bodySpan?.endExclusive ?: (width * 0.95).toInt()
+        val goodXs = (start until end).filter { x ->
+            x in 0 until width &&
+                    labDistance(colLab[x], substrateLab) < 13.0 &&
+                    bands.none { (a, b) -> x >= a - 3 && x < b + 3 }
+        }
+        if (goodXs.size < 6) return null
+        val stride = max(1, goodXs.size / 80)
+        val selected = goodXs.filterIndexed { idx, _ -> idx % stride == 0 }
+        val values = Array(3) { mutableListOf<Double>() }
+        for (x in selected) {
+            val column = originalCenter.col(x)
+            try {
+                val m = Core.mean(column)
+                for (k in 0..2) values[k].add(m.`val`[k])
+            } finally {
+                column.release()
+            }
+        }
+        return DoubleArray(3) { k ->
+            val ordered = values[k].sorted()
+            ordered[ordered.size / 2]
+        }
+    }
+
+    /** BGR kanal standart sapmalarinin ortalamasi; olasilik degildir. */
+    private fun regionColorStdDev(region: Mat): Double {
+        val mean = MatOfDouble()
+        val std = MatOfDouble()
+        return try {
+            Core.meanStdDev(region, mean, std)
+            val values = std.toArray()
+            if (values.size < 3) 0.0 else (values[0] + values[1] + values[2]) / 3.0
+        } finally {
+            mean.release()
+            std.release()
         }
     }
 
@@ -600,6 +673,17 @@ class ProjectionBandAnalyzer(
         if (ResistorColor.BLACK in original.candidates && bright - dark < 14.0) {
             return original
         }
+
+        // Parlaklik kazanci iyi bir orijinal kahverengiyi turuncuya,
+        // yansimayi ise beyaza itebiliyor. Bu kesin renkleri koru.
+        val stableColors = setOf(
+            ResistorColor.BROWN, ResistorColor.BLACK,
+            ResistorColor.GOLD, ResistorColor.SILVER
+        )
+        if (original.candidates.size == 1 &&
+            original.candidates.first() in stableColors &&
+            original.ruleScore >= 0.78
+        ) return original
 
         val shared = original.candidates.intersect(normalized.candidates)
         if (shared.isNotEmpty()) {
