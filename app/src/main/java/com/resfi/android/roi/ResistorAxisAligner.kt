@@ -11,7 +11,8 @@ class ResistorAxisAligner {
 
     data class Result(
         val bitmap: Bitmap,
-        val angleDegrees: Double
+        val angleDegrees: Double,
+        val subjectColumns: IntRange
     )
 
     fun align(bitmap: Bitmap): Result? {
@@ -306,7 +307,9 @@ class ResistorAxisAligner {
 
                     return Result(
                         bitmap = output,
-                        angleDegrees = angle
+                        angleDegrees = angle,
+                        subjectColumns = (floor(xs.minOrNull()!!).toInt().coerceIn(left, right - 1) - left)..
+                                (ceil(xs.maxOrNull()!!).toInt().coerceIn(left, right - 1) - left)
                     )
                 } finally {
                     crop.release()
