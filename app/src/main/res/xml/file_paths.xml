@@ -3,4 +3,7 @@
     <cache-path
         name="camera_images"
         path="camera/" />
+    <cache-path
+        name="analysis_reports"
+        path="analysis-reports/" />
 </paths>

@@ -37,6 +37,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -104,6 +105,8 @@ private fun ResFiHome(openCvReady: Boolean) {
     var chosenBitmap by remember { mutableStateOf<Bitmap?>(null) }
     var galleryMessage by remember { mutableStateOf("Henüz fotoğraf seçilmedi") }
     var pendingPhotoUri by remember { mutableStateOf<Uri?>(null) }
+    var reportSourceUri by remember { mutableStateOf<Uri?>(null) }
+    var reportWidth by remember { mutableIntStateOf(0) }
 
     // Tam boyutlu fotoğrafı bir URI'ye kaydeden sistem kamera sözleşmesi.
     val takePictureLauncher = rememberLauncherForActivityResult(
@@ -113,6 +116,7 @@ private fun ResFiHome(openCvReady: Boolean) {
         pendingPhotoUri = null
         if (succeeded && photoUri != null) {
             chosenBitmap = decodeSmallPreview(context, photoUri)
+            reportSourceUri = photoUri.takeIf { chosenBitmap != null }
             galleryMessage = if (chosenBitmap != null) {
                 "Kamera fotoğrafı alındı. Analiz hazırlanıyor."
             } else {
@@ -159,6 +163,7 @@ private fun ResFiHome(openCvReady: Boolean) {
     ) { uri: Uri? ->
         if (uri != null) {
             chosenBitmap = decodeSmallPreview(context, uri)
+            reportSourceUri = uri.takeIf { chosenBitmap != null }
             galleryMessage = if (chosenBitmap != null) {
                 "Fotoğraf yüklendi. Analiz hazırlanıyor."
             } else {
@@ -187,6 +192,7 @@ private fun ResFiHome(openCvReady: Boolean) {
     var bandMessage by remember { mutableStateOf("Hizalanmış ROI bekleniyor.") }
     var isBandProcessing by remember { mutableStateOf(false) }
     var bandAnalysisFailed by remember { mutableStateOf(false) }
+    val analyzedAt = remember(chosenBitmap, inputMode, colorMethod) { System.currentTimeMillis() }
 
     // K3 sonuclari: K2'nin urettiği BandObservation listesi ile hesaplanir.
     var readResult by remember { mutableStateOf<ReadResult?>(null) }
@@ -447,6 +453,7 @@ private fun ResFiHome(openCvReady: Boolean) {
                     listOf(Color(0xFF0C1D2F), Midnight, Color(0xFF0C1522))
                 )
             )
+            .onSizeChanged { reportWidth = it.width }
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp, vertical = 20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -568,371 +575,416 @@ private fun ResFiHome(openCvReady: Boolean) {
                 )
             }
         } else {
-            StepCard(
-                title = "Orijinal görüntü",
-                subtitle = if (inputMode == InputMode.CARD) "Kart modu" else "Gerçek direnç modu",
-                statusText = "YÜKLENDİ",
-                statusColor = Mint
-            ) {
-                PreviewImage(chosenBitmap!!)
+            // Rapor oluşturulurken aynı analiz sonucunun kartları kullanılır.
+            val selectColorMethod: (ColorMethod) -> Unit = { colorMethod = it }
+            val selectBandColor: (String, ResistorColor) -> Unit = { id, color ->
+                manualColorOverrides = manualColorOverrides + (id to color)
             }
-
-            if (isProcessing) {
-                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                Text("Görüntü işleniyor...", color = TextMuted)
+            val resetBandColor: (String) -> Unit = { id ->
+                manualColorOverrides = manualColorOverrides - id
             }
-
-            // Ekrandaki ilk analiz kartı K1-01; arka planda
-            // ROI önce bulunur, kalite ROI üzerinde ölçülür.
-            StepCard(
-                title = "K1-01 · Görüntü kalitesi",
-                subtitle = "Tespit edilen ROI üzerinde ölçüm",
-                statusText = when {
-                    qualityMetrics == null -> "BEKLİYOR"
-                    qualityReasons.isEmpty() -> "UYGUN*"
-                    else -> "UYARI"
+            val chosenBitmap = checkNotNull(chosenBitmap)
+            val inputMode = inputMode
+            val qualityMetrics = qualityMetrics
+            val qualityReasons = qualityReasons
+            val qualityMessage = qualityMessage
+            val roiPreview = roiPreview
+            val roiMessage = roiMessage
+            val roiBitmap = roiBitmap
+            val alignedPreview = alignedPreview
+            val alignmentMessage = alignmentMessage
+            val alignedRoi = alignedRoi
+            val showAlgorithmDetails = showAlgorithmDetails
+            val isBandProcessing = isBandProcessing
+            val bandAnalysisFailed = bandAnalysisFailed
+            val bandObservations = bandObservations
+            val colorMethod = colorMethod
+            val bandMessage = bandMessage
+            val bandPreview = bandPreview
+            val manualColorOverrides = manualColorOverrides
+            val readResult = readResult
+            val decoderError = decoderError
+            val sections = listOf(
+                reportSection(
+                    id = "orijinal",
+                    title = "Orijinal görüntü",
+                    subtitle = if (inputMode == InputMode.CARD) "Kart modu" else "Gerçek direnç modu",
+                    statusText = "YÜKLENDİ",
+                    statusColor = Mint
+                ) {
+                    PreviewImage(chosenBitmap)
                 },
-                statusColor = when {
-                    qualityMetrics == null -> TextMuted
-                    qualityReasons.isEmpty() -> Mint
-                    else -> Amber
-                }
-            ) {
-                Text(qualityMessage, color = if (qualityReasons.isEmpty()) TextMuted else Amber)
-                qualityMetrics?.let { m ->
-                    Spacer(Modifier.height(10.dp))
-                    MetricRow("Keskinlik", "%.2f".format(m.blurVariance))
-                    MetricRow("Koyu piksel", "%.2f%%".format(m.darkFraction * 100))
-                    MetricRow("Çok parlak piksel", "%.2f%%".format(m.glareFraction * 100))
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        "* Kalite eşikleri deneysel; sonuç bir doğruluk garantisi değildir.",
-                        color = TextMuted,
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                }
-            }
 
-            StepCard(
-                title = "K1-02 · Nesne tespiti",
-                subtitle = "Kart veya direnç gövdesinin sınırları",
-                statusText = if (roiPreview != null) "BULUNDU" else "BEKLİYOR",
-                statusColor = if (roiPreview != null) Mint else TextMuted
-            ) {
-                Text(roiMessage, color = TextMuted)
-                roiPreview?.let {
-                    Spacer(Modifier.height(10.dp))
-                    PreviewImage(it)
-                }
-            }
-
-            StepCard(
-                title = "K1-03 · Kırpılmış ROI",
-                subtitle = "Arka planın büyük bölümü çıkarılmış görüntü",
-                statusText = if (roiBitmap != null) "HAZIR" else "BEKLİYOR",
-                statusColor = if (roiBitmap != null) Mint else TextMuted
-            ) {
-                roiBitmap?.let {
-                    PreviewImage(it)
-                    Spacer(Modifier.height(8.dp))
-                    Text("${it.width} × ${it.height} px", color = TextMuted)
-                    if (inputMode == InputMode.RESISTOR) {
+                // Ekrandaki ilk analiz kartı K1-01; arka planda
+                // ROI önce bulunur, kalite ROI üzerinde ölçülür.
+                reportSection(
+                    id = "goruntu-kalitesi",
+                    title = "K1-01 · Görüntü kalitesi",
+                    subtitle = "Tespit edilen ROI üzerinde ölçüm",
+                    statusText = when {
+                        qualityMetrics == null -> "BEKLİYOR"
+                        qualityReasons.isEmpty() -> "UYGUN*"
+                        else -> "UYARI"
+                    },
+                    statusColor = when {
+                        qualityMetrics == null -> TextMuted
+                        qualityReasons.isEmpty() -> Mint
+                        else -> Amber
+                    }
+                ) {
+                    Text(qualityMessage, color = if (qualityReasons.isEmpty()) TextMuted else Amber)
+                    qualityMetrics?.let { m ->
+                        Spacer(Modifier.height(10.dp))
+                        MetricRow("Keskinlik", "%.2f".format(m.blurVariance))
+                        MetricRow("Koyu piksel", "%.2f%%".format(m.darkFraction * 100))
+                        MetricRow("Çok parlak piksel", "%.2f%%".format(m.glareFraction * 100))
+                        Spacer(Modifier.height(8.dp))
                         Text(
-                            "Gerçek direnç ROI'si çıkarıcıda hizalanmış olabilir.",
+                            "* Kalite eşikleri deneysel; sonuç bir doğruluk garantisi değildir.",
                             color = TextMuted,
                             style = MaterialTheme.typography.bodySmall
                         )
                     }
-                } ?: Text("ROI çıktısı bekleniyor", color = TextMuted)
-            }
-
-            StepCard(
-                title = "K1-07 · Yatay hizalama",
-                subtitle = "Bant analizi için yönü düzenlenen görüntü",
-                statusText = if (alignedPreview != null) "HAZIR" else "BEKLİYOR",
-                statusColor = if (alignedPreview != null) Mint else TextMuted
-            ) {
-                Text(alignmentMessage, color = TextMuted)
-                alignedPreview?.let {
-                    Spacer(Modifier.height(10.dp))
-                    PreviewImage(it)
-                }
-                if (showAlgorithmDetails) {
-                    Spacer(Modifier.height(12.dp))
-                    Text("K1 · Görüntüden ROI'ye", fontWeight = FontWeight.SemiBold)
-                    AlgorithmStep("1", "Fotoğraf", "Orijinal görüntü: ${chosenBitmap?.width ?: 0} x ${chosenBitmap?.height ?: 0} px")
-                    AlgorithmStep(
-                        "2", "Nesne sınırları",
-                        if (roiBitmap != null)
-                            "Nesne seçildi. Kaynak sınır: ${alignedRoi?.sourceBounds ?: "hizalama bekleniyor"}"
-                        else "Geçerli kart/direnç ROI'si bulunamadı; renk okumaya geçilmez."
-                    )
-                    AlgorithmStep(
-                        "3", "Kalite kontrolü",
-                        if (qualityMetrics != null)
-                            "Keskinlik, koyu ve aşırı parlak pikseller ölçüldü. Sonuç: $qualityMessage"
-                        else "ROI bulunana kadar ölçüm yapılmaz."
-                    )
-                    AlgorithmStep(
-                        "4", "Kırpma / hizalama",
-                        if (alignedPreview != null)
-                            "$alignmentMessage. Hizalanmış ROI K2'ye aktarıldı."
-                        else "Hizalanmış ROI henüz hazır değil."
-                    )
-                    Text(
-                        if (inputMode == InputMode.CARD)
-                            "Kart modunda krem/beyaz yüzey için kural tabanlı kontur ve geometri adayları değerlendirilir; seçilen dörtgen perspektif olarak düzeltilir."
-                        else "Gerçek direnç modunda gövde tespit edilip ROI kırpılır ve ekseni hizalanır.",
-                        color = TextMuted,
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                }
-            }
-
-            StepCard(
-                title = "K2 · Bant ve renk analizi",
-                subtitle = "Hizalanmış ROI üzerinde 1D izdüşüm ve kural tabanlı renk sınıflandırma",
-                statusText = when {
-                    isBandProcessing -> "İŞLENİYOR"
-                    bandAnalysisFailed -> "HATA"
-                    bandObservations.isNotEmpty() -> "ADAYLAR"
-                    alignedRoi == null -> "BEKLİYOR"
-                    else -> "SONUÇ YOK"
                 },
-                statusColor = when {
-                    bandAnalysisFailed -> MaterialTheme.colorScheme.error
-                    bandObservations.isNotEmpty() -> Mint
-                    else -> TextMuted
-                }
-            ) {
-                Text("Renk sınıflandırma yöntemi", color = TextMuted)
-                Spacer(Modifier.height(6.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(
-                        selected = colorMethod == ColorMethod.HSV_RULE_BASED,
-                        onClick = { colorMethod = ColorMethod.HSV_RULE_BASED },
-                        label = { Text("HSV") }
-                    )
-                    FilterChip(
-                        selected = colorMethod == ColorMethod.LAB_DISTANCE_BASED,
-                        onClick = { colorMethod = ColorMethod.LAB_DISTANCE_BASED },
-                        label = { Text("CIE Lab") }
-                    )
-                }
-                if (isBandProcessing) {
-                    Spacer(Modifier.height(8.dp))
-                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                }
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    bandMessage,
-                    color = if (bandAnalysisFailed) MaterialTheme.colorScheme.error else TextMuted
-                )
-                bandPreview?.let { preview ->
-                    Spacer(Modifier.height(10.dp))
-                    PreviewImage(preview)
-                }
-                if (showAlgorithmDetails) {
-                    Spacer(Modifier.height(12.dp))
-                    Text("K2 · Bandın rengine nasıl karar verilir?", fontWeight = FontWeight.SemiBold)
-                    AlgorithmStep("1", "Yatay ROI", "K1'in hizaladığı görüntü kullanılır.")
-                    AlgorithmStep("2", "Bant konumu", "1D renk izdüşümü ile x başlangıç/bitiş aralıkları çıkarılır.")
-                    AlgorithmStep("3", "Renk adayı", "Seçilen HSV veya CIE Lab kuralları ve bant-zemin farkı değerlendirilir.")
-                    AlgorithmStep("4", "Belirsizlik", "Birden fazla aday varsa renk zorla seçilmez; seçim kullanıcıya bırakılır.")
-                    if (readResult !is ReadResult.Accepted) {
-                        Text(
-                            "Aşağıdaki bant görevleri soldan sağa okuma varsayımıdır. Kesin yönü K3 belirler.",
-                            color = Amber,
-                            style = MaterialTheme.typography.bodySmall
-                        )
-                    }
-                }
-                // Bantlari sadece gosterimde konuma gore sirala; K2'nin hesaplama cikisina dokunma.
-                bandObservations.sortedBy { it.xStart }.forEachIndexed { index, band ->
-                    Spacer(Modifier.height(8.dp))
-                    val colorNames = if (band.colorCandidates.isEmpty()) {
-                        "Belirsiz"
-                    } else {
-                        band.colorCandidates.sortedBy { it.ordinal }.joinToString(" / ") { it.turkishName() }
-                    }
-                    val manualChoice = manualColorOverrides[band.candidateId]
-                    val titleColor = manualChoice?.turkishName() ?: colorNames
-                    Text(
-                        "Bant ${index + 1} · $titleColor" +
-                                if (manualChoice != null) " (kullanıcı seçimi)" else "",
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Text(
-                        "x=[${band.xStart}, ${band.xEndExclusive}) px  ·  " +
-                                "Kural skoru: %.2f".format(band.ruleScore),
-                        color = TextMuted,
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                    if (showAlgorithmDetails) {
-                        val shownColor = manualChoice ?: band.colorCandidates.singleOrNull()
-                        val confirmed = readResult as? ReadResult.Accepted
-                        val roleIndex = when {
-                            bandObservations.size != 4 -> -1
-                            confirmed?.direction == ReadDirection.RIGHT_TO_LEFT -> 3 - index
-                            else -> index
-                        }
-                        Spacer(Modifier.height(6.dp))
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            BandColorCircle(shownColor)
-                            Spacer(Modifier.width(10.dp))
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    "${bandRoleName(roleIndex)}: ${bandColorRoleDetail(shownColor, roleIndex)}",
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    style = MaterialTheme.typography.bodySmall
-                                )
-                                Text(
-                                    when {
-                                        shownColor == null -> "Renk adayı belirsiz: hesaplamadan önce seçim/doğrulama gerekir."
-                                        manualChoice != null -> "Renk kullanıcı tarafından seçildi."
-                                        else -> "Renk K2 tarafından otomatik seçildi."
-                                    },
-                                    color = if (manualChoice != null) Amber else TextMuted,
-                                    style = MaterialTheme.typography.bodySmall
-                                )
-                            }
-                        }
-                    }
-                    if (band.colorCandidates.size > 1) {
-                        Spacer(Modifier.height(6.dp))
-                        Text(
-                            "Belirsiz renk: lütfen bant rengini seçin.",
-                            color = Amber,
-                            style = MaterialTheme.typography.bodySmall
-                        )
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            band.colorCandidates.sortedBy { it.ordinal }.forEach { color ->
-                                FilterChip(
-                                    selected = manualChoice == color,
-                                    onClick = {
-                                        manualColorOverrides = manualColorOverrides +
-                                                (band.candidateId to color)
-                                    },
-                                    label = { Text(color.turkishName()) }
-                                )
-                            }
-                            if (manualChoice != null) {
-                                TextButton(
-                                    onClick = {
-                                        manualColorOverrides = manualColorOverrides - band.candidateId
-                                    }
-                                ) { Text("Otomatik") }
-                            }
-                        }
-                    }
-                }
-                if (bandObservations.isNotEmpty()) {
-                    Spacer(Modifier.height(10.dp))
-                    Text(
-                        "Aday renkler kesin sınıflandırma değildir; kural skoru " +
-                                "olasılık belirtmez. K3 sonucu için aşağıdaki doğrulama " +
-                                "ve direnç hesabı bölümüne bakın.",
-                        color = TextMuted,
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                }
-            }
 
-            StepCard(
-                title = "K3 · Geometrik doğrulama ve direnç hesabı",
-                subtitle = "Dört bant, okuma yönü, Ohm değeri ve tolerans",
-                statusText = when {
-                    isBandProcessing -> "İŞLENİYOR"
-                    decoderError != null -> "HATA"
-                    readResult is ReadResult.Accepted && manualColorOverrides.isNotEmpty() ->
-                        "KULLANICI SEÇİMİ"
-                    readResult is ReadResult.Accepted -> "ONAYLANDI"
-                    readResult is ReadResult.Rejected -> "RED"
-                    else -> "BEKLİYOR"
+                reportSection(
+                    id = "nesne-tespiti",
+                    title = "K1-02 · Nesne tespiti",
+                    subtitle = "Kart veya direnç gövdesinin sınırları",
+                    statusText = if (roiPreview != null) "BULUNDU" else "BEKLİYOR",
+                    statusColor = if (roiPreview != null) Mint else TextMuted
+                ) {
+                    Text(roiMessage, color = TextMuted)
+                    roiPreview?.let {
+                        Spacer(Modifier.height(10.dp))
+                        PreviewImage(it)
+                    }
                 },
-                statusColor = when {
-                    decoderError != null || readResult is ReadResult.Rejected ->
-                        MaterialTheme.colorScheme.error
-                    readResult is ReadResult.Accepted -> Mint
-                    else -> TextMuted
-                }
-            ) {
-                when {
-                    decoderError != null -> {
-                        Text(
-                            text = decoderError.orEmpty(),
-                            color = MaterialTheme.colorScheme.error
-                        )
-                    }
-                    readResult is ReadResult.Accepted -> {
-                        val result = readResult as ReadResult.Accepted
-                        if (manualColorOverrides.isNotEmpty()) {
+
+                reportSection(
+                    id = "roi",
+                    title = "K1-03 · Kırpılmış ROI",
+                    subtitle = "Arka planın büyük bölümü çıkarılmış görüntü",
+                    statusText = if (roiBitmap != null) "HAZIR" else "BEKLİYOR",
+                    statusColor = if (roiBitmap != null) Mint else TextMuted
+                ) {
+                    roiBitmap?.let {
+                        PreviewImage(it)
+                        Spacer(Modifier.height(8.dp))
+                        Text("${it.width} × ${it.height} px", color = TextMuted)
+                        if (inputMode == InputMode.RESISTOR) {
                             Text(
-                                "Sonuç, kullanıcının seçtiği renklerle hesaplandı; otomatik doğruluk değildir.",
-                                color = Amber,
-                                style = MaterialTheme.typography.bodySmall
-                            )
-                            Spacer(Modifier.height(8.dp))
-                        }
-                        Text(
-                            text = "Direnç: ${result.resistanceOhm} Ω",
-                            fontWeight = FontWeight.Bold
-                        )
-                        Spacer(Modifier.height(8.dp))
-                        Text("Tolerans: ±%${result.tolerancePercent}")
-                        Spacer(Modifier.height(8.dp))
-                        Text(
-                            "Okuma yönü: " + when (result.direction) {
-                                ReadDirection.LEFT_TO_RIGHT -> "Soldan sağa"
-                                ReadDirection.RIGHT_TO_LEFT -> "Sağdan sola"
-                            }
-                        )
-                        Spacer(Modifier.height(8.dp))
-                        Text(
-                            "Doğrulanan bantlar: " +
-                                    result.orderedColors.joinToString(" – ") { it.turkishName() }
-                        )
-                        if (showAlgorithmDetails) {
-                            Spacer(Modifier.height(14.dp))
-                            ResistorCalculationExplanation(result)
-                        }
-                    }
-                    readResult is ReadResult.Rejected -> {
-                        val result = readResult as ReadResult.Rejected
-                        Text(
-                            text = "Okuma reddedildi: ${result.reason.name}",
-                            color = MaterialTheme.colorScheme.error
-                        )
-                        Spacer(Modifier.height(6.dp))
-                        Text(
-                            "K2 bant adaylarını ve ROI görüntüsünü kontrol edin.",
-                            color = TextMuted,
-                            style = MaterialTheme.typography.bodySmall
-                        )
-                        if (showAlgorithmDetails) {
-                            Spacer(Modifier.height(10.dp))
-                            Text("K3 karar gerekçesi", fontWeight = FontWeight.SemiBold)
-                            Text(
-                                rejectReasonExplanation(result.reason),
+                                "Gerçek direnç ROI'si çıkarıcıda hizalanmış olabilir.",
                                 color = TextMuted,
                                 style = MaterialTheme.typography.bodySmall
                             )
+                        }
+                    } ?: Text("ROI çıktısı bekleniyor", color = TextMuted)
+                },
+
+                reportSection(
+                    id = "hizalama",
+                    title = "K1-07 · Yatay hizalama",
+                    subtitle = "Bant analizi için yönü düzenlenen görüntü",
+                    statusText = if (alignedPreview != null) "HAZIR" else "BEKLİYOR",
+                    statusColor = if (alignedPreview != null) Mint else TextMuted
+                ) {
+                    Text(alignmentMessage, color = TextMuted)
+                    alignedPreview?.let {
+                        Spacer(Modifier.height(10.dp))
+                        PreviewImage(it)
+                    }
+                    if (showAlgorithmDetails) {
+                        Spacer(Modifier.height(12.dp))
+                        Text("K1 · Görüntüden ROI'ye", fontWeight = FontWeight.SemiBold)
+                        AlgorithmStep("1", "Fotoğraf", "Orijinal görüntü: ${chosenBitmap.width} x ${chosenBitmap.height} px")
+                        AlgorithmStep(
+                            "2", "Nesne sınırları",
+                            if (roiBitmap != null)
+                                "Nesne seçildi. Kaynak sınır: ${alignedRoi?.sourceBounds ?: "hizalama bekleniyor"}"
+                            else "Geçerli kart/direnç ROI'si bulunamadı; renk okumaya geçilmez."
+                        )
+                        AlgorithmStep(
+                            "3", "Kalite kontrolü",
+                            if (qualityMetrics != null)
+                                "Keskinlik, koyu ve aşırı parlak pikseller ölçüldü. Sonuç: $qualityMessage"
+                            else "ROI bulunana kadar ölçüm yapılmaz."
+                        )
+                        AlgorithmStep(
+                            "4", "Kırpma / hizalama",
+                            if (alignedPreview != null)
+                                "$alignmentMessage. Hizalanmış ROI K2'ye aktarıldı."
+                            else "Hizalanmış ROI henüz hazır değil."
+                        )
+                        Text(
+                            if (inputMode == InputMode.CARD)
+                                "Kart modunda krem/beyaz yüzey için kural tabanlı kontur ve geometri adayları değerlendirilir; seçilen dörtgen perspektif olarak düzeltilir."
+                            else "Gerçek direnç modunda gövde tespit edilip ROI kırpılır ve ekseni hizalanır.",
+                            color = TextMuted,
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                },
+
+                reportSection(
+                    id = "bant-ve-renk",
+                    title = "K2 · Bant ve renk analizi",
+                    subtitle = "Hizalanmış ROI üzerinde 1D izdüşüm ve kural tabanlı renk sınıflandırma",
+                    statusText = when {
+                        isBandProcessing -> "İŞLENİYOR"
+                        bandAnalysisFailed -> "HATA"
+                        bandObservations.isNotEmpty() -> "ADAYLAR"
+                        alignedRoi == null -> "BEKLİYOR"
+                        else -> "SONUÇ YOK"
+                    },
+                    statusColor = when {
+                        bandAnalysisFailed -> MaterialTheme.colorScheme.error
+                        bandObservations.isNotEmpty() -> Mint
+                        else -> TextMuted
+                    }
+                ) {
+                    Text("Renk sınıflandırma yöntemi", color = TextMuted)
+                    Spacer(Modifier.height(6.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(
+                            selected = colorMethod == ColorMethod.HSV_RULE_BASED,
+                            onClick = { selectColorMethod(ColorMethod.HSV_RULE_BASED) },
+                            label = { Text("HSV") }
+                        )
+                        FilterChip(
+                            selected = colorMethod == ColorMethod.LAB_DISTANCE_BASED,
+                            onClick = { selectColorMethod(ColorMethod.LAB_DISTANCE_BASED) },
+                            label = { Text("CIE Lab") }
+                        )
+                    }
+                    if (isBandProcessing) {
+                        Spacer(Modifier.height(8.dp))
+                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        bandMessage,
+                        color = if (bandAnalysisFailed) MaterialTheme.colorScheme.error else TextMuted
+                    )
+                    bandPreview?.let { preview ->
+                        Spacer(Modifier.height(10.dp))
+                        PreviewImage(preview)
+                    }
+                    if (showAlgorithmDetails) {
+                        Spacer(Modifier.height(12.dp))
+                        Text("K2 · Bandın rengine nasıl karar verilir?", fontWeight = FontWeight.SemiBold)
+                        AlgorithmStep("1", "Yatay ROI", "K1'in hizaladığı görüntü kullanılır.")
+                        AlgorithmStep("2", "Bant konumu", "1D renk izdüşümü ile x başlangıç/bitiş aralıkları çıkarılır.")
+                        AlgorithmStep("3", "Renk adayı", "Seçilen HSV veya CIE Lab kuralları ve bant-zemin farkı değerlendirilir.")
+                        AlgorithmStep("4", "Belirsizlik", "Birden fazla aday varsa renk zorla seçilmez; seçim kullanıcıya bırakılır.")
+                        if (readResult !is ReadResult.Accepted) {
                             Text(
-                                "Doğrulanmamış renklerden ohm değeri üretmiyoruz.",
+                                "Aşağıdaki bant görevleri soldan sağa okuma varsayımıdır. Kesin yönü K3 belirler.",
                                 color = Amber,
                                 style = MaterialTheme.typography.bodySmall
                             )
                         }
                     }
-                    else -> Text(
-                        "K2 bant analizi bekleniyor.",
-                        color = TextMuted
-                    )
+                    // Bantlari sadece gosterimde konuma gore sirala; K2'nin hesaplama cikisina dokunma.
+                    bandObservations.sortedBy { it.xStart }.forEachIndexed { index, band ->
+                        Spacer(Modifier.height(8.dp))
+                        val colorNames = if (band.colorCandidates.isEmpty()) {
+                            "Belirsiz"
+                        } else {
+                            band.colorCandidates.sortedBy { it.ordinal }.joinToString(" / ") { it.turkishName() }
+                        }
+                        val manualChoice = manualColorOverrides[band.candidateId]
+                        val titleColor = manualChoice?.turkishName() ?: colorNames
+                        Text(
+                            "Bant ${index + 1} · $titleColor" +
+                                    if (manualChoice != null) " (kullanıcı seçimi)" else "",
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            "x=[${band.xStart}, ${band.xEndExclusive}) px  ·  " +
+                                    "Kural skoru: %.2f".format(band.ruleScore),
+                            color = TextMuted,
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                        if (showAlgorithmDetails) {
+                            val shownColor = manualChoice ?: band.colorCandidates.singleOrNull()
+                            val confirmed = readResult as? ReadResult.Accepted
+                            val roleIndex = when {
+                                bandObservations.size != 4 -> -1
+                                confirmed?.direction == ReadDirection.RIGHT_TO_LEFT -> 3 - index
+                                else -> index
+                            }
+                            Spacer(Modifier.height(6.dp))
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                BandColorCircle(shownColor)
+                                Spacer(Modifier.width(10.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        "${bandRoleName(roleIndex)}: ${bandColorRoleDetail(shownColor, roleIndex)}",
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        style = MaterialTheme.typography.bodySmall
+                                    )
+                                    Text(
+                                        when {
+                                            shownColor == null -> "Renk adayı belirsiz: hesaplamadan önce seçim/doğrulama gerekir."
+                                            manualChoice != null -> "Renk kullanıcı tarafından seçildi."
+                                            else -> "Renk K2 tarafından otomatik seçildi."
+                                        },
+                                        color = if (manualChoice != null) Amber else TextMuted,
+                                        style = MaterialTheme.typography.bodySmall
+                                    )
+                                }
+                            }
+                        }
+                        if (band.colorCandidates.size > 1) {
+                            Spacer(Modifier.height(6.dp))
+                            Text(
+                                "Belirsiz renk: lütfen bant rengini seçin.",
+                                color = Amber,
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                            BandChoices {
+                                band.colorCandidates.sortedBy { it.ordinal }.forEach { color ->
+                                    FilterChip(
+                                        selected = manualChoice == color,
+                                        onClick = { selectBandColor(band.candidateId, color) },
+                                        label = { Text(color.turkishName()) }
+                                    )
+                                }
+                                if (manualChoice != null) {
+                                    TextButton(
+                                        onClick = { resetBandColor(band.candidateId) }
+                                    ) { Text("Otomatik") }
+                                }
+                            }
+                        }
+                    }
+                    if (bandObservations.isNotEmpty()) {
+                        Spacer(Modifier.height(10.dp))
+                        Text(
+                            "Aday renkler kesin sınıflandırma değildir; kural skoru " +
+                                    "olasılık belirtmez. K3 sonucu için aşağıdaki doğrulama " +
+                                    "ve direnç hesabı bölümüne bakın.",
+                            color = TextMuted,
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                },
+
+                reportSection(
+                    id = "direnc-sonucu",
+                    title = "K3 · Geometrik doğrulama ve direnç hesabı",
+                    subtitle = "Dört bant, okuma yönü, Ohm değeri ve tolerans",
+                    statusText = when {
+                        isBandProcessing -> "İŞLENİYOR"
+                        decoderError != null -> "HATA"
+                        readResult is ReadResult.Accepted && manualColorOverrides.isNotEmpty() ->
+                            "KULLANICI SEÇİMİ"
+                        readResult is ReadResult.Accepted -> "ONAYLANDI"
+                        readResult is ReadResult.Rejected -> "RED"
+                        else -> "BEKLİYOR"
+                    },
+                    statusColor = when {
+                        decoderError != null || readResult is ReadResult.Rejected ->
+                            MaterialTheme.colorScheme.error
+                        readResult is ReadResult.Accepted -> Mint
+                        else -> TextMuted
+                    }
+                ) {
+                    when {
+                        decoderError != null -> {
+                            Text(
+                                text = decoderError.orEmpty(),
+                                color = MaterialTheme.colorScheme.error
+                            )
+                        }
+                        readResult is ReadResult.Accepted -> {
+                            val result = readResult
+                            if (manualColorOverrides.isNotEmpty()) {
+                                Text(
+                                    "Sonuç, kullanıcının seçtiği renklerle hesaplandı; otomatik doğruluk değildir.",
+                                    color = Amber,
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                                Spacer(Modifier.height(8.dp))
+                            }
+                            Text(
+                                text = "Direnç: ${result.resistanceOhm} Ω",
+                                fontWeight = FontWeight.Bold
+                            )
+                            Spacer(Modifier.height(8.dp))
+                            Text("Tolerans: ±%${result.tolerancePercent}")
+                            Spacer(Modifier.height(8.dp))
+                            Text(
+                                "Okuma yönü: " + when (result.direction) {
+                                    ReadDirection.LEFT_TO_RIGHT -> "Soldan sağa"
+                                    ReadDirection.RIGHT_TO_LEFT -> "Sağdan sola"
+                                }
+                            )
+                            Spacer(Modifier.height(8.dp))
+                            Text(
+                                "Doğrulanan bantlar: " +
+                                        result.orderedColors.joinToString(" – ") { it.turkishName() }
+                            )
+                            if (showAlgorithmDetails) {
+                                Spacer(Modifier.height(14.dp))
+                                ResistorCalculationExplanation(result)
+                            }
+                        }
+                        readResult is ReadResult.Rejected -> {
+                            val result = readResult
+                            Text(
+                                text = "Okuma reddedildi: ${result.reason.name}",
+                                color = MaterialTheme.colorScheme.error
+                            )
+                            Spacer(Modifier.height(6.dp))
+                            Text(
+                                "K2 bant adaylarını ve ROI görüntüsünü kontrol edin.",
+                                color = TextMuted,
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                            if (showAlgorithmDetails) {
+                                Spacer(Modifier.height(10.dp))
+                                Text("K3 karar gerekçesi", fontWeight = FontWeight.SemiBold)
+                                Text(
+                                    rejectReasonExplanation(result.reason),
+                                    color = TextMuted,
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                                Text(
+                                    "Doğrulanmamış renklerden ohm değeri üretmiyoruz.",
+                                    color = Amber,
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                            }
+                        }
+                        else -> Text(
+                            "K2 bant analizi bekleniyor.",
+                            color = TextMuted
+                        )
+                    }
+                }
+            )
+            AnalysisReportButton(
+                sections = sections,
+                originalUri = reportSourceUri,
+                images = listOfNotNull(
+                    "analiz-girdisi" to chosenBitmap,
+                    roiPreview?.let { "nesne-tespiti" to it },
+                    roiBitmap?.let { "roi" to it },
+                    alignedPreview?.let { "hizalama" to it },
+                    bandPreview?.let { "bant-isaretleri" to it }
+                ),
+                analyzedAt = analyzedAt,
+                screenWidthPx = reportWidth,
+                enabled = !isProcessing && !isBandProcessing &&
+                    (bandObservations.isEmpty() || readResult != null || decoderError != null)
+            )
+            sections.forEachIndexed { index, section ->
+                key(section.id) { section.content() }
+                if (index == 0 && isProcessing) {
+                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                    Text("Görüntü işleniyor...", color = TextMuted)
                 }
             }
         }
@@ -943,6 +995,32 @@ private fun ResFiHome(openCvReady: Boolean) {
             style = MaterialTheme.typography.bodySmall
         )
         Spacer(Modifier.height(12.dp))
+    }
+}
+
+private fun reportSection(
+    id: String,
+    title: String,
+    subtitle: String,
+    statusText: String,
+    statusColor: Color,
+    content: @Composable ColumnScope.() -> Unit
+): AnalysisReportSection = AnalysisReportSection(id, title) {
+    StepCard(title, subtitle, statusText, statusColor, content)
+}
+
+@Composable
+private fun BandChoices(content: @Composable () -> Unit) {
+    if (LocalReportCapture.current) {
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) { content() }
+    } else {
+        Row(
+            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) { content() }
     }
 }
 
