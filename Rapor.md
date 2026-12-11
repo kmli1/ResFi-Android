@@ -4,7 +4,7 @@
 
 ResFi Android, kamera veya galeriden alınan tek bir fotoğraftan dört bantlı direnç kodunu okuyan Kotlin ve OpenCV uygulamasıdır. Temel ders çalışması, bilinen renk dizilerini taşıyan kâğıt kartlar üzerinde ilgi bölgesi tespiti, bant konumu, renk sınıflandırması ve kod çözümünü incelemektir. Fiziksel direnç modu, silindirik gövde, metal bacak, gölge ve parlama gibi farklı görüntü koşulları içeren ayrı bir geliştirme çalışmasıdır.
 
-Uygulama her iki modda kabul edilen bir okumadan renk sırası, yön, Ω cinsinden direnç ve yüzde tolerans üretir. Yetersiz kanıt, anlamlı bir ret nedeni veya çözümlenmemiş sonuç olarak sunulur. Bu rapor kaynakta uygulanan yöntemleri, otomatik doğrulamayı, kullanıcı gözlemlerini ve planlanan etiketli deneyin ölçütlerini kapsar. Depodaki veri şablonu etiketli çekim veya deney sonucu içermediğinden gerçek fotoğraf doğruluğu bu raporda hesaplanmamıştır.
+Uygulama her iki modda kabul edilen bir okumadan renk sırası, yön, Ω cinsinden direnç ve yüzde tolerans üretir. Yetersiz kanıt, anlamlı bir ret nedeni veya çözümlenmemiş sonuç olarak sunulur. Bu rapor kaynakta uygulanan yöntemleri, otomatik doğrulamayı, kullanıcı gözlemlerini ve planlanan etiketli deneyin ölçütlerini kapsar. Kart moduna ait 36 PDF, seçili fonksiyonel testleri belgeler. Bu arşivden genel doğruluk oranı hesaplanmamıştır.
 
 ## 1. Problem ve hedef
 
@@ -117,19 +117,33 @@ Değerlendirici `EvaluationSample` listesi alır. Uygulama arayüzünde veya CSV
 | JVM birim testi | `:app:testDebugUnitTest` | Rapor güncellemesi sırasında Gradle görevi başarıyla tamamlandı. |
 | Sentetik Android/OpenCV | `ResistorOpenCvTest` içinde K1 uç koruması, aynalanmış referans, kaçan uç aday, ince beşinci bant, metal belirsizliği ve pigmentli tolerans | Senaryolar kaynakta tanımlı. Bu rapor güncellemesinde cihazda koşturulmadı. |
 | Cihaz fotoğrafı | `ResistorPhotoReplayTest` ile özgün MediaStore kareleri | Tekrar mekanizması mevcut. Etiketli koşum çıktısı bu rapora eklenmedi. |
+| Kart modu fonksiyonel rapor arşivi | Görünür bantlardan belirlenen 10 nominal değer ve nominal değeri belirsiz bir girdi | 36 PDF incelendi. Test bazındaki gözlemler Bölüm 4.3’te özetlenmiştir. |
 | Gerçek kart final deneyi | 18 ayrılmış fotoğrafta HSV ve Lab karşılaştırması | Ölçüm bekliyor. Depoda doldurulmuş etiket veya sonuç bulunmuyor. |
 | Gerçek direnç kullanıcı gözlemi | Kamera ve emülatörde bazı görüntülerde eksik/fazla bant ile hatalı renk bildirimi | Nitel gözlem. Fotoğraf başına temiz ROI, etiket ve K3 kaydı olmadan oran hesaplanamaz. |
 
 **Sentetik test beklentisi.** 10 kΩ referansında girdi yönü doğrudan ve ters çalıştırılır. Metal adayının belirsiz kalması otomatik okumada `COLOR_AMBIGUOUS` beklentisidir. Testin altını doğrulayıp tekilleştirmesinden sonra 10.000 Ω ve %5 beklenir. Ayrı bir sentetik testte iki piksellik gerçek beşinci şerit fiziksel gözlem olarak korunur ve K3'te `BAND_COUNT` beklenir. Bu beklentiler fotoğraf setindeki doğruluk yüzdesini temsil etmez. [JVM senaryoları](app/src/test/README.md) · [Android/OpenCV senaryoları](app/src/androidTest/java/com/resfi/android/bands/README.md)
 
-### 4.3. Sonuç tablosu
+### 4.3. Kart modu fonksiyonel test sonuçları
 
-| Final kümesi | Yöntem | Pozitif N | C | W | R | E | Tam doğruluk | Negatif yanlış kabul |
-|---|---|---:|---:|---:|---:|---:|---:|---:|
-| Kart final | HSV | Ölçülmedi | — | — | — | — | — | — |
-| Kart final | CIE Lab | Ölçülmedi | — | — | — | — | — | — |
-| Fiziksel direnç, ayrı örneklem | HSV | Ölçülmedi | — | — | — | — | — | — |
-| Fiziksel direnç, ayrı örneklem | CIE Lab | Ölçülmedi | — | — | — | — | — | — |
+Arşivdeki 36 PDF’nin kaynak ve ROI görüntüleri, K2 bant adayları ve K3 çıktıları incelendi. Nominal değer kart görselindeki bant kodundan belirlendi, okunan değer ise K3 çıktısından alındı. Aşağıdaki sayılar PDF dosyalarının dağılımını gösterir. [Test arşivi ve rapor bağlantıları](results/README.md)
+
+| Nominal değer | PDF sayısı | K3 çıktısı |
+|---|---:|---|
+| 100 Ω | 2 | 100 Ω |
+| 330 Ω | 1 | 330 Ω |
+| 560 Ω | 6 | 560 Ω |
+| 680 Ω | 2 | 680 Ω |
+| 1 kΩ | 4 | Üç PDF’de 1 kΩ, bir PDF’de renk belirsizliği nedeniyle ret |
+| 4,7 kΩ | 2 | 4,7 kΩ |
+| 5,6 kΩ | 10 | 5,6 kΩ |
+| 10 kΩ | 4 | 10 kΩ |
+| 22 kΩ | 3 | 22 kΩ |
+| 910 kΩ | 1 | 910 kΩ, girdi sayısal çizim |
+| Belirlenemedi | 1 | Kart bölgesi ve direnç sonucu oluşmadı |
+
+Sayısal sonuç üreten PDF’lerde K3 değeri görsel bant koduyla uyumluydu. Bazı raporlarda K2 ek bant ya da birden fazla renk adayı gösterdi ve bazı okumalar kullanıcı seçimiyle tamamlandı. Arşivde açık ve koyu arka planlar, dokulu yüzeyler, gölgeler ve düzensiz aydınlatma görüldü. Aydınlatma sınıfları görsel değerlendirmeye dayanır. Işık şiddeti, çekim mesafesi ve kamera modeli doğrulanamadı.
+
+Arşiv seçili örnekleri ve yinelenen rapor dosyalarını içerir. PDF sayısı bağımsız deneme sayısını göstermez. Bu arşivden başarı, doğruluk veya hata oranı çıkarılamaz ve HSV ile CIE Lab arasında istatistiksel karşılaştırma yapılamaz.
 
 ## 5. Hata analizi ve sınırlılıklar
 
@@ -165,4 +179,4 @@ Bu kaynaklar rapordaki yöntemlerin dayanağını açıklar. Öğrencilerin kayn
 
 ## 8. Sonuç
 
-Kart ve fiziksel direnç için ayrı K1–K2 yolları aynı dört bant sözleşmesiyle K3'e bağlanıyor. Uygulama konum, renk ve yön belirsizliğini ölçülebilir ara çıktılarla taşıyor. Bir sonraki deneysel ölçüt, kart final kümesinde aynı fotoğrafların HSV ve Lab ile eşleştirilmiş karşılaştırmasıdır. Fiziksel direnç için bağımsız etiketli örneklem, temiz ROI ve bant aralıklarıyla eksik şerit, yanlış renk ve yanlış kabulün hangi aşamada oluştuğunu gösterecektir.
+Kart ve fiziksel direnç için ayrı K1–K2 yolları aynı dört bant sözleşmesiyle K3'e bağlanıyor. Uygulama konum, renk ve yön belirsizliğini ölçülebilir ara çıktılarla taşıyor. Kart modu PDF arşivi, farklı bant kodlarında nominal değerle uyumlu okumaların yanı sıra renk belirsizliği nedeniyle reddedilen ve kart bölgesi oluşmayan girdileri de belgeliyor. Bir sonraki deneysel ölçüt, kart final kümesinde aynı fotoğrafların HSV ve Lab ile eşleştirilmiş karşılaştırmasıdır. Fiziksel direnç için bağımsız etiketli örneklem, temiz ROI ve bant aralıklarıyla eksik şerit, yanlış renk ve yanlış kabulün hangi aşamada oluştuğunu gösterecektir.

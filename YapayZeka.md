@@ -426,8 +426,7 @@ Yapay zekânın ROI kırpma oranının artırılmasına yönelik önerilerinin b
 
 ROI boyutunun yalnızca nesnenin etrafındaki boşluğu azaltmak için değil, gerçek renk bantlarını korumak için de doğru ayarlanması gerektiğini öğrendik. Eğik dirençlerde geometrik hizalama ve kırpma sırasının son görüntü üzerinde önemli etkiler oluşturabileceğini gördük. Ayrıca bir görüntü işleme hatasını çözebilmek için nesne tespiti, ilk ROI, hizalama ve son kırpma aşamalarını ayrı ayrı değerlendirmemiz gerektiğini öğrendik.
 
-**6. Kaydı kontrol eden öğrenciler:**
-
+**6. Kaydı kontrol eden öğrenciler:** Kamil, Melissa ve Cihan
 
 ## Oturum 7 — 24 Kasım 2026
 
@@ -470,13 +469,28 @@ ROI boyutunun yalnızca nesnenin etrafındaki boşluğu azaltmak için değil, g
 - Android cihaz testleri ve MediaStore fotoğraf tekrar testleri bu dokümantasyon çalışmasında çalıştırılmadı. Kart final veri seti ve etiketli fiziksel direnç görüntüleri için gerçek fotoğraf doğruluğu hesaplanmadı. Sentetik test beklentileri ve kullanıcı gözlemleri raporda ayrı gösterildi.
 - Android kaynak derlemesi nedeniyle `res/xml` için düşünülen ayrı README yerine XML açıklaması ve akış şeması `res/README.md` içinde verildi.
 - Kaynak incelemesinde `GeometryConfig.minGapRatio` alanının geometri doğrulayıcısında okunmadığı ve alternatif kart normalleştiricisindeki `insetRatio = 0.15` değeriyle yanındaki yüzde yorumunun uyuşmadığı belgelendi.
-- Șerban–Hobincu çalışmasındaki bant tespit yüzdesi yayımlanan ham sayımla uyuşmadığı için literatür belgesinde 49/55 ham sayımı ve tutarsızlık ayrı kaydedildi. Öğrencilerin kişisel kaynak okuma ve doğrulama kayıtları açık bırakıldı.
+- Șerban–Hobincu çalışmasındaki bant tespit yüzdesi yayımlanan ham sayımla uyuşmadığı için literatür belgesinde 49/55 ham sayımı ve tutarsızlık ayrı kaydedildi. Öğrencilerin kaynak okuma kayıtları daha sonra Literatur.md dosyasında K1, K2 ve K3 sorumlularına göre tamamlandı.
 
 ### Öğrencinin dolduracağı bölüm
 
-- Yapay zekâ çıktısında neyi değiştirdik veya reddettik, neden?
-- Hangi kodu ve sonucu kendimiz kontrol ettik?
-- Önerilen kaynaklardan hangilerini kendimiz okuyup doğruladık?
-- Yapay zekânın kaynak bilgisi veya yorumunda hangi düzeltmeleri yaptık?
-- Bu oturumda ne öğrendik?
-- Kaydı kontrol eden öğrenciler:
+**1. Yapay zekâ çıktısında neyi değiştirdik veya reddettik, neden?**
+
+Android kaynak dizininin yapısını korumak için `res/xml` açıklamasını `res/README.md` içinde topladık. Literatürdeki alternatif yöntemlere karşılaştırma amacıyla yer verdik.
+
+**2. Hangi kodu ve sonucu kendimiz kontrol ettik?**
+
+Oturum kaydında K1–K3 akışı kaynak kodla eşleştirildi. Geometri doğrulayıcısında `minGapRatio` alanının okunmadığı ve alternatif kart normalleştiricisinde `insetRatio = 0.15` değeriyle yanındaki yüzde yorumunun uyuşmadığı belgelendi. Debug derlemesi başarılı oldu ve 25 JVM birim testi geçti. Cihaz ve fotoğraf tekrar testleri bu oturumda çalıştırılmadı.
+
+**3. Önerilen kaynaklardan hangilerini kendimiz okuyup doğruladık?**
+
+Kamil, K1 için [1], [2], [3] ve [10] numaralı kaynakları okudu. Melissa, K2 için [4]–[9] numaralı kaynakları okudu. Cihan, K3 için [11] numaralı IEC 60062’nin açık kapsam özetini okudu. Bölümler ve proje çıkarımları [öğrenci okuma kaydında](Literatur.md#öğrenci-okuma-kaydı) yer alıyor.
+
+**4. Yapay zekânın kaynak bilgisi veya yorumunda hangi düzeltmeleri yaptık?**
+
+Șerban–Hobincu çalışmasında yayımlanan bant tespit yüzdesi, 49/55 ham sayımıyla uyuşmadığı için iki bilgi ayrı kaydedildi. Standartlara ilişkin açıklamalar erişilebilen açık kapsam özetleriyle sınırlandırıldı.
+
+**5. Bu oturumda ne öğrendik?**
+
+Derleme, birim testi ve gerçek fotoğraf değerlendirmesinin farklı sorulara yanıt verdiğini gördük. Görüntüleme koşullarının etkisini incelemek için etiketli örneklere ve her analiz aşamasının çıktısına ihtiyaç var.
+
+**6. Kaydı kontrol eden öğrenciler:** Kamil, Melissa ve Cihan
