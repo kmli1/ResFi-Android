@@ -341,6 +341,67 @@ Kart ve gerçek direnç görüntülerinin farklı geometrik özelliklere sahip o
 
 - Kamil İŞLEK , Melissa Eslem İrem Çevik
 
+## Oturum 5 — 20 Kasım 2026
+
+### Oturum bilgileri
+
+- **Katılan öğrenci veya öğrenciler:** Cihan Arslan (K3 — Geometri, Kod Çözücü ve Değerlendirme)
+- **Kullanılan araç ve model:** Google Gemini, Android Studio, Windows PowerShell ve GitHub
+- **Çalışmanın amacı:** `Contracts.kt` ve `ResFiPipeline.kt` dosyalarına uygun şekilde kendi modüllerimi (`geometry`, `decoder`, `evaluation`) yazmak, birim testlerini (`GeometryDecoderTest.kt`) çalıştırmak ve `feat/k3-geometry` dalından GitHub'a gönderip PR açmak.
+- **İlgili uygulama commit'i veya Pull Request:** Dal: `feat/k3-geometry` → `main` | Commit: `b6ab9a7` (`feat(k3): add band geometry validation, direction decoder, and metrics evaluator`) | PR: `https://github.com/kmli1/ResFi-Android/pull/new/feat/k3-geometry`
+
+### Yapay zekâ katkısı
+
+| İş | Katkı türü | İlgili dosya veya fonksiyon | Uygulama durumu |
+|---|---|---|---|
+| Bantları soldan sağa sıralama, genişlik/kenar/örtüşme kontrolü ve 4 bant doğrulama | Kod üretimi | `geometry/BandGeometryValidator.kt` (`validate`) | Dosyaya eklendi (`b6ab9a7`) |
+| İki yönden okuma, boşluk farkına göre yön seçimi, belirsiz durumları reddetme ve ohm/tolerans hesabı | Kod üretimi | `decoder/ResistorDecoder.kt`, `decoder/ResFiGeometryDecoder.kt` | Dosyalara eklendi (`b6ab9a7`) |
+| Doğru/yanlış/ret/hata sayımları ve metrik hesabı; `when` içindeki `null` hatasının düzeltilmesi | Kod üretimi, hata ayıklama | `evaluation/MetricsEvaluator.kt` (`evaluate`) | Dosyaya eklendi ve hata giderildi (`b6ab9a7`) |
+| Kod çözücü ve değerlendirici için birim testleri | Test hazırlama | `test/java/com/resfi/android/GeometryDecoderTest.kt` | Dosyaya eklendi ve çalıştırıldı |
+| Git ayarları, commit, push ve PR adımları | Hata ayıklama, yönlendirme | `feat/k3-geometry` | Yapıldı (`b6ab9a7`), PR inceleme bekliyor
+
+### Yöntem ve ders kapsamına uygunluk
+
+Kendi modüllerimde tamamen klasik kurallar ve standart direnç renk kodu hesabı kullandım. Gelen bantları `x` konumuna göre sıralayıp genişlik, kenar boşluğu ve çakışma oranlarına baktım. Tam 4 bant yoksa veya renk net değilse tahmin uydurmak yerine `BAND_COUNT` ya da `COLOR_AMBIGUOUS` döndürdüm. Renkleri soldan sağa ve sağdan sola okuyup iki yön de uyuyorsa tolerans bandının boşluk farkına baktım, eşitse `DIRECTION_AMBIGUOUS` dedim.
+
+
+### Literatür taramasına yapay zekâ katkısı
+
+Bu oturumda yeni bir literatür taraması veya makale incelemesi yapılmadı; sadece 4 bantlı direnç renk, çarpan ve tolerans değerleri kullanıldı. `Literatur.md` dosyasına bu oturumda ekleme yapılmadı.
+
+### Doğrulama ve açık sorunlar
+
+- `.\gradlew.bat :app:testDebugUnitTest` komutunu çalıştırdım, testler geçti ve `BUILD SUCCESSFUL` aldım
+- `git add app/src/`, `git commit` ve `git push -u origin feat/k3-geometry` ile 5 dosyayı (432 satır) `b6ab9a7` commit'iyle GitHub'a gönderdim
+- `MetricsEvaluator.kt` ilk yazıldığında `s.predicted` için `when` kısmında `null` uyarısı verdi; bunu `val pred = s.predicted` olarak ayrı bir değişkene alınca düzeldi
+- İlk commit ve push denemelerinde Git kullanıcı adı ve e-postası girilmediği için hata verdi; `git config user.name "cihan5606"` ve `git config user.email "cihanarslan553@gmail.com"` yaptıktan sonra commit ve push sorunsuz çalıştı
+- PR şu an `main` için onay bekliyor; K1 ve K2 ile tam akış testi ileride yapılacak
+
+### Öğrencinin dolduracağı bölüm
+
+**1. Yapay zekâ çıktısında neyi değiştirdik veya reddettik, neden?**
+
+Verilen kodları kendi klasörlerime (`geometry`, `decoder`, `evaluation`) ve `Contracts.kt` yapısına göre uyarladım. `MetricsEvaluator.kt` içindeki `null` hatasını düzelttim ve Git ayarlarını kendi hesabımla (`cihan5606`) yaptım.
+
+**2. Hangi kodu ve sonucu kendimiz kontrol ettik?**
+
+Yazdığım 5 dosyanın hepsini Android Studio'da kontrol ettim. Test komutunu (`.\gradlew.bat :app:testDebugUnitTest`) kendim çalıştırıp başarılı olduğunu gördüm, push sonrası dosyaların `feat/k3-geometry` dalına gittiğini kontrol ettim.
+
+**3. Önerilen kaynaklardan hangilerini kendimiz okuyup doğruladık?**
+
+Bu oturumda yeni bir akademik kaynak okumadım; `Contracts.kt`, `ResFiPipeline.kt` ve standart 4 bantlı direnç renk kodlarını kontrol ettim.
+
+**4. Yapay zekânın kaynak bilgisi veya yorumunda hangi düzeltmeleri yaptık?**
+
+`Alt+F12` yerine doğrudan PowerShell üzerinden proje klasörüne girip komutları çalıştırdım. İlk push sırasında henüz commit olmadığı için boş dal gittiğini görüp önce `git config`, sonra `commit` ve `push` yaptım.
+
+**5. Bu oturumda ne öğrendik?**
+
+Ortak arayüzlerle çalışmanın ekip işini nasıl kolaylaştırdığını, emin olunmayan durumda yanlış sonuç üretmek yerine ret vermenin gereğini ve Git'te branch/commit/PR sürecini pratikte görmüş oldum.
+
+**6. Kaydı kontrol eden öğrenciler:**
+
+Cihan Arslan,Kamil İşlek ve Melissa Eslem İrem Çevik
 
 
 
